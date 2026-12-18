@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DineResort OS — Restaurant & Resort Operating System</title>
+<!-- DineResort OS · By Mahatab · Ali Ishraq Patoary, Department of Computer
+     Ekta file-ei shob: Landing + Admin Panel + POS + Kitchen Display + Database
+     Double-click kore browser-e kholo. Login: admin / admin123 -->
+<style>
+*{box-sizing:border-box;margin:0;font-family:'Segoe UI',system-ui,sans-serif;scroll-behavior:smooth}
+:root{--ink:#eaf2ff;--muted:#93a7cc;--blue:#2563eb;--cyan:#22d3ee;--line:rgba(56,189,248,.22);--card:rgba(13,27,62,.78)}
+body{background:radial-gradient(900px 500px at 88% -5%,rgba(37,99,235,.38),transparent),radial-gradient(800px 500px at 4% 100%,rgba(34,211,238,.18),transparent),#050b1e;color:var(--ink);min-height:100vh}
+a{color:#38bdf8;text-decoration:none;font-weight:700}
+button{cursor:pointer;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.14)}button:active{transform:scale(.97)}
+.btn{display:inline-block;padding:13px 26px;border-radius:14px;font-weight:800;border:0;color:#fff;background:linear-gradient(90deg,var(--blue),#06b6d4);box-shadow:0 12px 32px rgba(37,99,235,.5);animation:glow 3s ease-in-out infinite}
+.btn.ghost{background:rgba(255,255,255,.05);border:2px solid var(--line);box-shadow:none;animation:none}
+@keyframes glow{0%,100%{box-shadow:0 12px 32px rgba(37,99,235,.45)}50%{box-shadow:0 12px 46px rgba(34,211,238,.7)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.grad{background:linear-gradient(90deg,#60a5fa,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Landing */
+.announce{background:linear-gradient(90deg,#1d4ed8,#0891b2);text-align:center;padding:9px;font-weight:700;font-size:14px}
+.nav{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:15px 6vw;background:rgba(5,11,30,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:800;color:#fff}.brand span{color:#38bdf8}
+.mark{display:inline-grid;place-items:center;width:35px;height:35px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;margin-right:8px}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:46px;align-items:center;padding:60px 6vw}
+.hero>*{animation:fadeUp .8s ease both}.hero>*:nth-child(2){animation-delay:.15s}
+.badge{display:inline-block;background:rgba(37,99,235,.18);color:#7dd3fc;border:1px solid var(--line);font-weight:700;padding:7px 16px;border-radius:99px;font-size:14px}
+.hero h1{font-size:clamp(38px,5.4vw,62px);line-height:1.08;margin:18px 0}
+.sub{font-size:18px;line-height:1.7;color:#b8c9e8;max-width:580px}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0 14px}
+.dash{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;backdrop-filter:blur(14px);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 60px rgba(37,99,235,.25);animation:floaty 6s ease-in-out infinite}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.kpis div{background:rgba(37,99,235,.12);border-radius:14px;padding:14px}.kpis small{color:var(--muted);display:block}.kpis b{font-size:20px;color:#fff}
+.bars{display:flex;align-items:flex-end;gap:10px;height:90px;margin:14px 4px}
+.bars i{flex:1;border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--cyan),var(--blue));animation:fadeUp 1s ease both}
+.section{padding:56px 6vw}.section h2{font-size:34px;margin:8px 0 28px}
+.kicker{color:#38bdf8;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.grid article{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;backdrop-filter:blur(10px);animation:fadeUp .7s ease both;transition:transform .25s,box-shadow .25s}
+.grid article:hover{transform:translateY(-5px);box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 34px rgba(56,189,248,.3)}
+.grid article:nth-child(2){animation-delay:.07s}.grid article:nth-child(3){animation-delay:.14s}.grid article:nth-child(4){animation-delay:.21s}
+.grid article:nth-child(5){animation-delay:.28s}.grid article:nth-child(6){animation-delay:.35s}.grid article:nth-child(7){animation-delay:.42s}.grid article:nth-child(8){animation-delay:.49s}
+.icon{font-size:34px;margin-bottom:12px}.grid p{color:#a9bde0;line-height:1.6;margin:8px 0 12px}
+footer{text-align:center;padding:34px;color:var(--muted);border-top:1px solid var(--line);line-height:1.8}
+/* Login */
+#loginView{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-box{background:#0a1736;border:1px solid var(--line);border-radius:26px;padding:38px;width:100%;max-width:410px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 50px rgba(37,99,235,.3);animation:pop .35s ease both;display:flex;flex-direction:column;gap:14px}
+.login-box label{text-align:left;font-size:14px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+input,select{padding:11px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:rgba(5,11,30,.7);color:var(--ink);outline:none;width:100%}
+.demo{background:rgba(37,99,235,.12);border-radius:14px;padding:14px;font-size:14px;line-height:1.9}
+/* Admin */
+#adminView{display:none}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:258px;flex-shrink:0;background:linear-gradient(180deg,#04091a,#0a1a44);border-right:1px solid var(--line);padding:24px 18px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh;overflow:auto}
+.sidebar nav{display:flex;flex-direction:column;gap:6px;flex:1}
+.sidebar nav button{background:none;border:0;color:#b8c9e8;text-align:left;padding:11px 14px;border-radius:12px;font-size:15px;font-weight:600;animation:fadeUp .5s ease both}
+.sidebar nav button:hover{background:rgba(37,99,235,.16);color:#fff}
+.sidebar nav button.active{background:linear-gradient(90deg,var(--blue),#0891b2);color:#fff;box-shadow:0 10px 26px rgba(37,99,235,.5)}
+.dev{background:rgba(37,99,235,.12);border:1px solid var(--line);padding:12px;border-radius:14px;font-size:14px}
+.main{flex:1;padding:26px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.topbar h1{font-size:27px}.topbar p{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:16px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(12px);animation:fadeUp .55s ease both}
+.stat .value{font-size:27px;font-weight:800;margin:7px 0 2px}.stat .label{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(12px);animation:fadeUp .55s ease both}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th{text-align:left;color:var(--muted);font-size:13px;text-transform:uppercase;padding:10px;border-bottom:2px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid rgba(56,189,248,.14)}
+tbody tr{animation:fadeUp .35s ease both}tr:hover td{background:rgba(37,99,235,.12)}
+.pill{padding:4px 12px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(37,99,235,.2);color:#7dd3fc}
+.green{background:rgba(0,184,169,.18);color:#2dd4bf}.amber{background:rgba(245,158,11,.18);color:#fbbf24}.red{background:rgba(229,72,77,.18);color:#f87171}
+.row-btn{border:0;background:rgba(37,99,235,.18);color:#d7e5ff;padding:7px 12px;border-radius:9px;margin-right:6px;font-weight:600}
+.row-btn.del{background:rgba(229,72,77,.18);color:#f87171}
+.modal{position:fixed;inset:0;background:rgba(2,6,20,.7);display:grid;place-items:center;padding:18px;z-index:30}
+.modal[hidden]{display:none}
+.modal-box{background:#0a1736;border:1px solid var(--line);border-radius:20px;padding:26px;width:100%;max-width:460px;max-height:90vh;overflow:auto;animation:pop .3s ease both}
+#form{display:flex;flex-direction:column;gap:13px;margin-top:16px}
+#form label{font-size:14px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0a1736;border:1px solid var(--line);color:#fff;padding:13px 24px;border-radius:14px;z-index:40;animation:fadeUp .3s ease both;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+/* POS + KDS */
+.pos-wrap{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+.pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}
+.pos-item{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--ink);animation:fadeUp .5s ease both}
+.pos-item:hover{border-color:#38bdf8}.pos-item:disabled{opacity:.45}
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(56,189,248,.14)}
+.qty button{width:28px;height:28px;border:0;border-radius:8px;background:rgba(37,99,235,.25);color:#7dd3fc;font-weight:800}
+.pay{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.pay button{padding:11px 4px;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:11px;font-weight:700}
+.pay button.on{border-color:var(--cyan);background:rgba(34,211,238,.15)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.col{background:rgba(13,27,62,.55);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:280px}
+.kcard{background:rgba(255,255,255,.96);color:#17203a;border-radius:15px;padding:16px;margin-bottom:14px;animation:fadeUp .45s ease both}
+.kcard p{color:#3d4763;margin:7px 0;line-height:1.5}
+.kcard button{width:100%;padding:11px;border:0;border-radius:10px;color:#fff;font-weight:800;background:linear-gradient(90deg,var(--blue),#06b6d4)}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static}.sidebar nav{flex-direction:row;flex-wrap:wrap}.pos-wrap,.board{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<!-- ============ LANDING PAGE ============ -->
+<div id="landingView">
+  <div class="announce">🇧🇩 Now serving restaurants &amp; resorts in Bangladesh</div>
+  <header class="nav">
+    <a class="brand" href="#"><span class="mark">D</span>DineResort <span>OS</span></a>
+    <nav style="display:flex;gap:22px;align-items:center">
+      <a href="#modules" style="color:#b8c9e8">Modules</a>
+      <button class="btn" style="padding:10px 20px" onclick="showLogin()">Open Admin Panel →</button>
+    </nav>
+  </header>
+  <section class="hero">
+    <div>
+      <p class="badge">✨ POS · Kitchen · Inventory · Finance · Resort</p>
+      <h1>Restaurant &amp; Resort <span class="grad">Operating System</span></h1>
+      <p class="sub">POS, inventory, kitchen display, CRM, finance, staff, rooms and bookings — all in one powerful platform built for Bangladeshi restaurants and resorts.</p>
+      <div class="cta"><button class="btn" onclick="showLogin()">🚀 Open Live Demo</button><a class="btn ghost" href="#modules">Explore Modules</a></div>
+      <p style="color:var(--muted)">Demo login: <b>admin</b> / <b>admin123</b></p>
+    </div>
+    <div class="dash">
+      <div style="display:flex;justify-content:space-between"><b>Dashboard</b><span style="color:#2dd4bf;font-weight:800">● Live</span></div>
+      <div class="kpis">
+        <div><small>Today's Sales</small><b>৳45,200</b></div><div><small>Orders</small><b>127</b></div>
+        <div><small>Avg. Order</small><b>৳356</b></div><div><small>Active Tables</small><b>18/24</b></div>
+      </div>
+      <div class="bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:95%"></i><i style="height:75%"></i></div>
+      <p>Recent Orders — #1042 Served · #1041 Cooking · #1040 Pending</p>
+    </div>
+  </section>
+  <section id="modules" class="section">
+    <p class="kicker">Every module, one platform</p>
+    <h2>From the first tap to the last receipt</h2>
+    <div class="grid" id="moduleGrid"></div>
+  </section>
+  <section class="section" style="text-align:center">
+    <h2>Run a smarter restaurant &amp; resort today</h2>
+    <p class="sub" style="margin:0 auto 24px">Full feature access with demo data — open the admin panel and try everything.</p>
+    <button class="btn" style="font-size:18px;padding:16px 34px" onclick="showLogin()">🚀 Open Admin Panel</button>
+  </section>
+  <footer><p><b>DineResort OS</b> — Restaurant &amp; Resort Management System</p>
+  <p>By <b>Mahatab</b> · Ali Ishraq Patoary · Department of Computer</p></footer>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginView" style="display:none">
+  <form class="login-box" id="loginForm">
+    <div style="font-size:52px">🏨</div><h1>DineResort OS</h1>
+    <p style="color:var(--muted)">Restaurant &amp; Resort Operating System</p>
+    <label>Username<input id="loginUser" required placeholder="admin"></label>
+    <label>Password<input id="loginPass" type="password" required placeholder="••••••••"></label>
+    <p id="loginError" style="color:#f87171;font-weight:700" hidden>❌ Invalid username or password</p>
+    <button class="btn" type="submit">Login →</button>
+    <div class="demo"><b>Demo accounts</b><br>👑 admin / admin123<br>🛎️ receptionist / recep123<br>🍽️ waiter / waiter123</div>
+    <small style="color:var(--muted)">Mahatab · Ali Ishraq Patoary · Department of Computer</small>
+    <a href="#" onclick="showLanding();return false">← Back to Website</a>
+  </form>
+</div>
+
+<!-- ============ ADMIN PANEL ============ -->
+<div id="adminView"><div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="mark">D</span>DineResort <span>OS</span></div>
+    <nav id="nav"></nav>
+    <div class="dev"><b id="userName">Ali Ishraq Patoary</b><br><small id="userRole" style="color:var(--muted)">Admin</small>
+    <br><small style="color:var(--muted)">Project by Ali Ishraq Patoary · Mahatab</small></div>
+    <button class="btn ghost" onclick="logout()">🚪 Logout</button>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Welcome back!</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="search" type="search" placeholder="🔍 Search..." style="width:200px">
+        <button class="btn ghost" id="exportBtn">⬇️ Export CSV</button>
+        <button class="btn" id="addBtn">+ Add New</button>
+      </div>
+    </div>
+    <div id="content"></div>
+  </main>
+</div></div>
+
+<div id="modal" class="modal" hidden><div class="modal-box">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="modalTitle">Add</h3>
+  <button class="row-btn" onclick="document.getElementById('modal').hidden=true">✕</button></div>
+  <form id="form"></form>
+</div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* ================= DATABASE (localStorage) ================= */
+const seed = () => ({
+  rooms:[{id:uid(),number:'101',type:'Deluxe King',price:6500,capacity:2,status:'Available'},{id:uid(),number:'102',type:'Deluxe Twin',price:5800,capacity:2,status:'Occupied'},{id:uid(),number:'201',type:'Family Suite',price:12000,capacity:4,status:'Available'},{id:uid(),number:'301',type:'Presidential Suite',price:25000,capacity:4,status:'Maintenance'}],
+  bookings:[{id:uid(),guest:'Rahim Uddin',room:'102',checkIn:'2026-12-18',checkOut:'2026-12-20',guests:2,status:'Checked-in'},{id:uid(),guest:'Fatema Begum',room:'201',checkIn:'2026-12-22',checkOut:'2026-12-25',guests:4,status:'Confirmed'}],
+  tables:[{id:uid(),number:'T-01',seats:2,location:'Indoor',status:'Available'},{id:uid(),number:'T-02',seats:4,location:'Indoor',status:'Occupied'},{id:uid(),number:'T-03',seats:6,location:'Poolside',status:'Reserved'},{id:uid(),number:'T-04',seats:4,location:'Garden',status:'Available'}],
+  menu:[{id:uid(),name:'Chicken Biryani',category:'Main Course',price:380,status:'Available'},{id:uid(),name:'Beef Kala Bhuna',category:'Main Course',price:520,status:'Available'},{id:uid(),name:'Grilled Fish',category:'Main Course',price:650,status:'Available'},{id:uid(),name:'Fresh Orange Juice',category:'Beverage',price:180,status:'Available'},{id:uid(),name:'Borhani',category:'Beverage',price:60,status:'Available'},{id:uid(),name:'Chocolate Brownie',category:'Dessert',price:220,status:'Sold Out'}],
+  orders:[{id:uid(),table:'T-02',items:'2 × Chicken Biryani, 2 × Orange Juice',total:1120,status:'Preparing'},{id:uid(),table:'T-03',items:'1 × Grilled Fish, 1 × Beef Kala Bhuna',total:1170,status:'Served'}],
+  customers:[{id:uid(),name:'Rahim Uddin',phone:'01XXXXXXXXX',email:'rahim@example.com',visits:5},{id:uid(),name:'Fatema Begum',phone:'01XXXXXXXXX',email:'fatema@example.com',visits:3}],
+  staff:[{id:uid(),name:'Arif Hossain',role:'Manager',shift:'Morning',salary:55000},{id:uid(),name:'Nusrat Jahan',role:'Receptionist',shift:'Morning',salary:32000},{id:uid(),name:'Tanvir Ahmed',role:'Chef',shift:'Evening',salary:48000},{id:uid(),name:'Sakib Rahman',role:'Waiter',shift:'Evening',salary:22000}],
+  bills:[{id:uid(),customer:'Rahim Uddin',details:'Room 102 (2 nights) + Restaurant',amount:12720,status:'Pending'},{id:uid(),customer:'Fatema Begum',details:'Family Suite advance',amount:12000,status:'Paid'}],
+  inventory:[{id:uid(),name:'Chinigura Rice',unit:'kg',stock:45,reorderLevel:20,supplier:'Dhaka Rice Traders'},{id:uid(),name:'Chicken Breast',unit:'kg',stock:12,reorderLevel:15,supplier:'Fresh Meat BD'},{id:uid(),name:'Cooking Oil',unit:'L',stock:6,reorderLevel:10,supplier:'Shwapno Wholesale'},{id:uid(),name:'Onion',unit:'kg',stock:30,reorderLevel:15,supplier:'Karwan Bazar'},{id:uid(),name:'Garam Masala',unit:'kg',stock:2,reorderLevel:3,supplier:'Radhuni Distributor'},{id:uid(),name:'Mineral Water',unit:'pcs',stock:80,reorderLevel:24,supplier:'Mum Water'}],
+  expenses:[{id:uid(),title:'Staff Salary (December)',category:'Salary',amount:160000,date:'2026-12-01'},{id:uid(),title:'Ingredients Purchase',category:'Inventory',amount:45000,date:'2026-12-10'},{id:uid(),title:'Electricity Bill',category:'Utilities',amount:18500,date:'2026-12-12'},{id:uid(),title:'Shop Rent',category:'Rent',amount:60000,date:'2026-12-01'}]
+});
+function uid(){return Math.random().toString(36).slice(2,10)}
+let db = seed();
+let authToken = sessionStorage.getItem('dineresort_token') || '';
+const LIVE = location.protocol.startsWith('http');
+let saveTimer = null;
+function save(){
+  localStorage.setItem('dineresort_db', JSON.stringify(db));
+  if(!LIVE || !authToken) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      const r = await fetch('/api/state', {method:'PUT', headers:{'Content-Type':'application/json', Authorization:'Bearer '+authToken}, body: JSON.stringify(db)});
+      if(!r.ok) toast('⚠️ Database save failed — login again');
+    }catch{ toast('⚠️ Database connection problem'); }
+  }, 350);
+}
+async function loadState(){
+  if(LIVE && authToken){
+    const r = await fetch('/api/state', {headers:{Authorization:'Bearer '+authToken}});
+    if(r.ok){ db = await r.json(); return true; }
+  }
+  try{ db = JSON.parse(localStorage.getItem('dineresort_db')) || seed(); }catch{ db = seed(); }
+  return false;
+}
+
+const MODULES = {
+  dashboard:{icon:'📊',label:'Dashboard'},
+  pos:{icon:'🧾',label:'POS'},
+  kitchen:{icon:'👨‍🍳',label:'Kitchen Display'},
+  rooms:{icon:'🛏️',label:'Rooms',fields:[['number','Room Number','text'],['type','Room Type','text'],['price','Price / Night (৳)','number'],['capacity','Capacity','number'],['status','Status','select',['Available','Occupied','Maintenance']]]},
+  bookings:{icon:'📅',label:'Bookings',fields:[['guest','Guest Name','text'],['room','Room Number','text'],['checkIn','Check-in','date'],['checkOut','Check-out','date'],['guests','Guests','number'],['status','Status','select',['Confirmed','Checked-in','Checked-out','Cancelled']]]},
+  tables:{icon:'🍽️',label:'Tables',fields:[['number','Table Number','text'],['seats','Seats','number'],['location','Location','text'],['status','Status','select',['Available','Occupied','Reserved']]]},
+  menu:{icon:'📖',label:'Menu',fields:[['name','Item Name','text'],['category','Category','select',['Starter','Main Course','Dessert','Beverage']],['price','Price (৳)','number'],['status','Status','select',['Available','Sold Out']]]},
+  orders:{icon:'🧾',label:'Orders',fields:[['table','Table','text'],['items','Items','text'],['total','Total (৳)','number'],['status','Status','select',['Pending','Preparing','Served','Paid']]]},
+  customers:{icon:'👥',label:'Customers',fields:[['name','Name','text'],['phone','Phone','text'],['email','Email','email'],['visits','Total Visits','number']]},
+  staff:{icon:'🧑‍💼',label:'Staff',fields:[['name','Name','text'],['role','Role','select',['Manager','Receptionist','Chef','Waiter','Housekeeping']],['shift','Shift','select',['Morning','Evening','Night']],['salary','Salary (৳)','number']]},
+  bills:{icon:'💳',label:'Billing',fields:[['customer','Customer','text'],['details','Details','text'],['amount','Amount (৳)','number'],['status','Status','select',['Pending','Paid']]]},
+  inventory:{icon:'📦',label:'Inventory',fields:[['name','Item Name','text'],['unit','Unit','select',['kg','L','pcs','g']],['stock','Current Stock','number'],['reorderLevel','Reorder Level','number'],['supplier','Supplier','text']]},
+  expenses:{icon:'💰',label:'Finance',fields:[['title','Expense Title','text'],['category','Category','select',['Salary','Inventory','Utilities','Rent','Marketing','Other']],['amount','Amount (৳)','number'],['date','Date','date']]},
+  database:{icon:'🗄️',label:'Database'}
+};
+const LANDING_MODULES = [['🧾','Point of Sale','Touch-first POS with split bills, discount, service charge and Cash/bKash/Nagad/Card.','pos'],
+['👨‍🍳','Kitchen Display','New → Cooking → Ready live Kanban straight to the chef.','kitchen'],
+['📦','Inventory','Stock levels, suppliers and low-stock alerts before you run out.','inventory'],
+['💰','Accounting & Finance','Revenue, expenses and net profit in one place.','expenses'],
+['🛏️','Resort Rooms & Bookings','Rooms, guests, check-in/out and combined billing.','rooms'],
+['🗄️','Database & Backup','Live record counts, JSON backup and demo reset.','database'],
+['📱','Online Ordering','Your own branded storefront with delivery tracking.','orders'],
+['🔐','Security & Roles','Admin, Receptionist and Waiter role-based login.','staff']];
+const MONEY=['price','total','salary','amount'];
+let current='dashboard', editingId=null, cart={}, payMethod='Cash';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const taka=v=>'৳'+Number(v||0).toLocaleString('en-IN');
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2800)}
+
+/* Landing */
+$('#moduleGrid').innerHTML = LANDING_MODULES.map(([i,t,d,mod])=>
+ `<article><div class="icon">${i}</div><h3>${t}</h3><p>${d}</p><a href="#" onclick="showLogin('${mod}');return false">See it live →</a></article>`).join('');
+
+/* Views */
+let afterLogin='dashboard';
+function showLanding(){$('#landingView').style.display='';$('#loginView').style.display='none';$('#adminView').style.display='none'}
+function showLogin(mod){afterLogin=mod||'dashboard';$('#landingView').style.display='none';$('#loginView').style.display='grid';$('#adminView').style.display='none'}
+const USERS={admin:{pass:'admin123',name:'Ali Ishraq Patoary',role:'Admin'},receptionist:{pass:'recep123',name:'Nusrat Jahan',role:'Receptionist'},waiter:{pass:'waiter123',name:'Sakib Rahman',role:'Waiter'}};
+$('#loginForm').onsubmit=async e=>{e.preventDefault();
+  const username=$('#loginUser').value.trim(), password=$('#loginPass').value;
+  let u=USERS[username];
+  if(LIVE){
+    try{
+      const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+      if(!r.ok) throw new Error('bad login');
+      const data=await r.json(); authToken=data.token; sessionStorage.setItem('dineresort_token',authToken);
+      u={name:data.name,role:data.role};
+      await loadState();
+    }catch{ $('#loginError').hidden=false; return; }
+  } else if(!u||u.pass!==password){$('#loginError').hidden=false;return}
+  $('#loginError').hidden=true;
+  $('#userName').textContent=u.name;$('#userRole').textContent=u.role+' · Department of Computer';
+  $('#landingView').style.display='none';$('#loginView').style.display='none';$('#adminView').style.display='block';
+  loadModule(afterLogin);toast('👋 Welcome, '+u.name);};
+function logout(){authToken='';sessionStorage.removeItem('dineresort_token');showLanding();toast('🚪 Logged out')}
+
+/* Admin */
+$('#nav').innerHTML=Object.entries(MODULES).map(([k,m],i)=>
+ `<button data-mod="${k}" style="animation-delay:${i*0.04}s" onclick="loadModule('${k}')">${m.icon}&nbsp; ${m.label}</button>`).join('');
+function stats(){
+  const paid=db.bills.filter(b=>b.status==='Paid').reduce((s,b)=>s+Number(b.amount||0),0);
+  const pending=db.bills.filter(b=>b.status==='Pending').reduce((s,b)=>s+Number(b.amount||0),0);
+  const exp=db.expenses.reduce((s,e)=>s+Number(e.amount||0),0);
+  return {paid,pending,exp,profit:paid-exp,
+    availRooms:db.rooms.filter(r=>r.status==='Available').length,
+    activeBookings:db.bookings.filter(b=>b.status!=='Checked-out').length,
+    availTables:db.tables.filter(t=>t.status==='Available').length,
+    pendingOrders:db.orders.filter(o=>o.status==='Pending'||o.status==='Preparing').length,
+    lowStock:db.inventory.filter(i=>Number(i.stock)<=Number(i.reorderLevel)).length};
+}
+function loadModule(name){
+  current=name;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.mod===name));
+  $('#pageTitle').textContent=MODULES[name].label;
+  $('#pageSub').textContent=name==='dashboard'?"Welcome back! Here's what's happening today.":'Manage '+MODULES[name].label.toLowerCase();
+  $('#addBtn').style.display=MODULES[name].fields?'':'none';
+  $('#exportBtn').style.display=MODULES[name].fields?'':'none';
+  if(name==='dashboard')return renderDashboard();
+  if(name==='pos')return renderPOS();
+  if(name==='kitchen')return renderKitchen();
+  if(name==='database')return renderDatabase();
+  renderTable(name);
+}
+function statCards(cards){return '<div class="stats">'+cards.map(([i,v,l])=>
+ `<div class="stat"><div style="font-size:25px">${i}</div><div class="value">${v}</div><div class="label">${l}</div></div>`).join('')+'</div>'}
+function renderDashboard(){
+  const s=stats();
+  $('#content').innerHTML=statCards([
+    ['💰',taka(s.paid),'Revenue (Paid)'],['⏳',taka(s.pending),'Pending Amount'],
+    ['🛏️',s.availRooms+' / '+db.rooms.length,'Available Rooms'],['📅',s.activeBookings,'Active Bookings'],
+    ['🍽️',s.availTables+' / '+db.tables.length,'Available Tables'],['🧾',s.pendingOrders,'Pending Orders'],
+    ['👥',db.customers.length,'Customers'],['📦',s.lowStock,'Low Stock Items']])
+  +'<div class="card"><h2 style="margin-bottom:14px">Recent Orders</h2><div style="overflow-x:auto"><table>'
+  +'<thead><tr><th>Table</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody>'
+  +db.orders.slice(-6).reverse().map(o=>`<tr><td>${esc(o.table)}</td><td>${esc(o.items)}</td><td><b>${taka(o.total)}</b></td><td>${pill(o.status)}</td></tr>`).join('')
+  +'</tbody></table></div></div>';
+}
+function pill(v){const c=['Available','Paid','Served','Confirmed','Checked-in'].includes(v)?'green':
+  ['Pending','Preparing','Reserved','Maintenance'].includes(v)?'amber':
+  ['Occupied','Sold Out','Cancelled'].includes(v)?'red':'';
+  return `<span class="pill ${c}">${esc(v)}</span>`}
+function renderTable(col){
+  const fields=MODULES[col].fields,q=$('#search').value.trim().toLowerCase();
+  const rows=db[col].filter(r=>!q||Object.values(r).join(' ').toLowerCase().includes(q));
+  let extra='';
+  if(col==='inventory'){const low=db.inventory.filter(i=>Number(i.stock)<=Number(i.reorderLevel));
+    if(low.length)extra=`<div class="card" style="margin-bottom:16px;border-color:rgba(245,158,11,.5)">⚠️ <b>Low stock alert:</b> ${low.map(i=>esc(i.name)).join(', ')}</div>`}
+  if(col==='expenses'){const s=stats();extra=statCards([['💰',taka(s.paid),'Revenue'],['💸',taka(s.exp),'Total Expenses'],['📈',taka(s.profit),'Net Profit'],['⏳',taka(s.pending),'Pending']])}
+  $('#content').innerHTML=extra+'<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><h2>'
+   +MODULES[col].label+'</h2><span class="pill">'+rows.length+' records</span></div><div style="overflow-x:auto"><table><thead><tr>'
+   +fields.map(f=>'<th>'+f[1]+'</th>').join('')+'<th>Actions</th></tr></thead><tbody>'
+   +rows.map(r=>'<tr>'+fields.map(([k])=>k==='status'?'<td>'+pill(r[k])+'</td>':
+      MONEY.includes(k)?'<td><b>'+taka(r[k])+'</b></td>':'<td>'+esc(r[k])+'</td>').join('')
+     +'<td>'+(col==='bills'?`<button class="row-btn" onclick="printInvoice('${r.id}')">🖨️ Invoice</button>`:'')
+     +`<button class="row-btn" onclick="openForm('${col}','${r.id}')">✏️ Edit</button>`
+     +`<button class="row-btn del" onclick="removeItem('${col}','${r.id}')">🗑️ Delete</button></td></tr>`).join('')
+   +'</tbody></table></div>'+(rows.length?'':'<p style="text-align:center;color:var(--muted);padding:28px">No records. + Add New diye add koro.</p>')+'</div>';
+}
+function openForm(col,id){
+  editingId=id||null;const item=id?db[col].find(x=>x.id===id):{};
+  $('#modalTitle').textContent=(id?'Edit ':'Add ')+MODULES[col].label.replace(/s$/,'');
+  $('#form').innerHTML=MODULES[col].fields.map(([k,label,type,opts])=>{
+    const input=type==='select'
+      ?`<select name="${k}">${opts.map(o=>`<option ${o===item[k]?'selected':''}>${o}</option>`).join('')}</select>`
+      :`<input name="${k}" type="${type}" value="${esc(item[k]??'')}" required>`;
+    return `<label>${label}${input}</label>`}).join('')
+    +`<button class="btn" type="submit">${id?'Save Changes':'Add Record'}</button>`;
+  $('#form').onsubmit=e=>{e.preventDefault();
+    const data=Object.fromEntries(new FormData(e.target));
+    MODULES[col].fields.forEach(([k,,t])=>{if(t==='number')data[k]=Number(data[k])});
+    if(editingId){const i=db[col].findIndex(x=>x.id===editingId);db[col][i]={...db[col][i],...data,id:editingId}}
+    else db[col].push({id:uid(),...data});
+    save();$('#modal').hidden=true;loadModule(current);toast('✅ Saved to database')};
+  $('#modal').hidden=false;
+}
+function removeItem(col,id){if(!confirm('Delete this record?'))return;
+  db[col]=db[col].filter(x=>x.id!==id);save();loadModule(current);toast('🗑️ Deleted')}
+$('#addBtn').onclick=()=>openForm(current);
+$('#search').addEventListener('input',()=>{if(MODULES[current].fields)renderTable(current)});
+$('#exportBtn').onclick=()=>{const col=current,fields=MODULES[col].fields;
+  const rows=[fields.map(f=>f[1]).join(',')].concat(db[col].map(r=>fields.map(([k])=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
+  a.download=col+'.csv';a.click();toast('⬇️ '+col+'.csv downloaded')};
+function printInvoice(id){const b=db.bills.find(x=>x.id===id);if(!b)return;
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>Invoice</title><style>body{font-family:sans-serif;padding:40px;color:#17203a}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px solid #ddd;padding:12px;text-align:left}.total{font-size:22px;font-weight:800;text-align:right}</style></head><body>
+  <h1>🏨 DineResort OS Invoice</h1><p>Mahatab · Ali Ishraq Patoary · Department of Computer</p>
+  <p><b>Customer:</b> ${esc(b.customer)}<br><b>Date:</b> ${new Date().toLocaleDateString()}<br><b>Status:</b> ${esc(b.status)}</p>
+  <table><tr><th>Description</th><th>Amount</th></tr><tr><td>${esc(b.details)}</td><td>${taka(b.amount)}</td></tr></table>
+  <p class="total">Total: ${taka(b.amount)}</p><p>Thank you! 🙏</p><script>window.print()<\/script></body></html>`);
+  w.document.close()}
+
+/* POS */
+function renderPOS(){
+  $('#content').innerHTML=`<div class="pos-wrap"><div class="pos-grid">`
+   +db.menu.map(m=>`<button class="pos-item" ${m.status!=='Available'?'disabled':''} onclick="addToCart('${m.id}')">
+     <div style="font-size:32px">🍽️</div><b>${esc(m.name)}</b><br><small style="color:var(--muted)">${esc(m.category)}</small>
+     <br><b style="color:#38bdf8">${taka(m.price)}</b>${m.status!=='Available'?'<br><small style="color:#f87171">Sold Out</small>':''}</button>`).join('')
+   +`</div><div class="card"><h2 style="margin-bottom:12px">🛒 Current Order</h2>
+     <label>Table / Type<select id="posTable">${db.tables.map(t=>`<option>${esc(t.number)}</option>`).join('')}<option>Takeaway</option><option>Delivery</option></select></label>
+     <div id="cartRows"></div>
+     <label>Discount (%)<input id="posDiscount" type="number" value="0" min="0" max="100" oninput="renderCart()"></label>
+     <div class="pay">${['Cash','bKash','Nagad','Card'].map(p=>`<button class="${p===payMethod?'on':''}" onclick="payMethod='${p}';renderPOS()">${p}</button>`).join('')}</div>
+     <div id="cartTotal" style="font-size:22px;font-weight:800;text-align:right;margin:12px 0"></div>
+     <button class="btn" style="width:100%" onclick="checkout()">✅ Place Order & Checkout</button></div></div>`;
+  renderCart();
+}
+function addToCart(id){cart[id]=(cart[id]||0)+1;renderCart()}
+function changeQty(id,d){cart[id]+=d;if(cart[id]<=0)delete cart[id];renderCart()}
+function cartSum(){const sub=Object.entries(cart).reduce((s,[id,q])=>s+(db.menu.find(m=>m.id===id)?.price||0)*q,0);
+  const disc=Number(document.getElementById('posDiscount')?.value||0);return Math.round(sub*(1-disc/100))}
+function renderCart(){const el=$('#cartRows');if(!el)return;
+  el.innerHTML=Object.entries(cart).map(([id,q])=>{const m=db.menu.find(x=>x.id===id);
+    return `<div class="cart-row"><span>${esc(m.name)}<br><small>${taka(m.price)} × ${q}</small></span>
+    <span class="qty"><button onclick="changeQty('${id}',-1)">−</button> ${q} <button onclick="changeQty('${id}',1)">+</button></span>
+    <b>${taka(m.price*q)}</b></div>`}).join('')||'<p style="color:var(--muted)">Menu theke item tap kore add koro</p>';
+  $('#cartTotal').textContent=taka(cartSum())}
+function checkout(){if(!Object.keys(cart).length)return toast('⚠️ Age item add koro');
+  const table=$('#posTable').value,total=cartSum();
+  const items=Object.entries(cart).map(([id,q])=>q+' × '+db.menu.find(m=>m.id===id).name).join(', ');
+  db.orders.push({id:uid(),table,items,total,status:'Pending'});
+  db.bills.push({id:uid(),customer:table,details:'POS Order ('+payMethod+'): '+items,amount:total,status:'Paid'});
+  cart={};save();renderPOS();toast('✅ Order placed! Kitchen Display-te chole geche 👨‍🍳')}
+
+/* Kitchen Display */
+function renderKitchen(){
+  const cols=[['Pending','🆕 New Orders','Preparing','🔥 Start Cooking'],
+              ['Preparing','🔥 Cooking','Served','✅ Mark Ready'],
+              ['Served','✅ Ready to Serve','Paid','💳 Mark Paid']];
+  $('#content').innerHTML='<div class="board">'+cols.map(([status,title,next,label])=>{
+    const list=db.orders.filter(o=>o.status===status);
+    return `<div class="col"><h2 style="margin-bottom:16px">${title} (${list.length})</h2>`
+     +(list.length?list.map(o=>`<div class="kcard"><b>Table ${esc(o.table)}</b> · ${taka(o.total)}<p>${esc(o.items)}</p>
+       <button onclick="moveOrder('${o.id}','${next}')">${label}</button></div>`).join('')
+       :'<p style="color:var(--muted);text-align:center;padding:24px">No orders</p>')+'</div>'}).join('')+'</div>';
+}
+function moveOrder(id,status){const o=db.orders.find(x=>x.id===id);if(o)o.status=status;save();renderKitchen();toast('👨‍🍳 Order → '+status)}
+
+/* Database page */
+function renderDatabase(){
+  const tables=Object.keys(db);const total=tables.reduce((s,k)=>s+db[k].length,0);
+  $('#content').innerHTML='<p style="margin-bottom:16px">Admin panel-er shob data Cloudflare D1 database-e save thake. Reload korleo harabe na.</p>'
+   +'<div class="stats">'+tables.map(k=>`<div class="stat"><div style="font-size:25px">🗄️</div><div class="value">${db[k].length}</div><div class="label">${k}</div></div>`).join('')
+   +`<div class="stat"><div style="font-size:25px">📊</div><div class="value">${total}</div><div class="label">Total Records</div></div></div>`
+   +'<div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn" onclick="backup()">⬇️ Download Backup (JSON)</button>'
+   +'<button class="btn ghost" onclick="resetData()">♻️ Reset Demo Data</button></div>';
+}
+function backup(){const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download='dineresort-os-database-backup.json';a.click();toast('⬇️ Database backup downloaded')}
+function resetData(){if(!confirm('Demo data reset korba? Shob change muche jabe.'))return;
+  db=seed();save();renderDatabase();toast('♻️ Demo data reset hoye geche')}
+</script></body></html>

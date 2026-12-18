@@ -1,0 +1,12 @@
+name = "dineresort-os"
+main = "src/worker.js"
+compatibility_date = "2026-12-18"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dineresort-os-db"
+database_id = "fa2520a6-ca06-4e11-88de-a57c5f4a5b89"
