@@ -17,6 +17,105 @@ button{cursor:pointer;transition:transform .15s,filter .15s}button:hover{filter:
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 .grad{background:linear-gradient(90deg,#60a5fa,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Public: Restaurants, Resorts, Booking, Payment Gateway */
+const PAY_METHODS=[
+ {name:'bKash',logo:'b',color:'#e2136e',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Nagad',logo:'N',color:'#f6921e',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Rocket',logo:'R',color:'#8c3494',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Upay',logo:'U',color:'#00a651',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Bank Transfer',logo:'🏦',color:'#2563eb',number:'DineResort OS Ltd. A/C 1234567890',type:'Bank'},
+ {name:'Card',logo:'💳',color:'#0f172a',number:'Visa / Mastercard',type:'Card'}];
+let selectedResort=null, selectedPay=PAY_METHODS[0];
+function ensureCollections(){['restaurants','resorts','payments'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=seed()[k]})}
+function renderPublic(){
+  ensureCollections();
+  const rg=document.getElementById('restaurantGrid'); if(!rg)return;
+  rg.innerHTML=db.restaurants.map(r=>{
+    const items=db.menu.filter(m=>m.restaurant===r.name);
+    return `<article><div class="icon">${r.emoji||'🍽️'}</div><h3>${esc(r.name)}</h3>
+    <p>${esc(r.cuisine)} · 📍 ${esc(r.location)}<br><span class="stars">★★★★★</span> ${r.rating} · ${pill(r.status||'Open')}</p>
+    ${items.length?items.map(m=>`<div class="food-row"><span>${esc(m.name)}<br><small style="color:var(--muted)">${esc(m.category)} · ${esc(m.status)}</small></span><b style="color:#38bdf8">${taka(m.price)}</b></div>`).join(''):'<p>Menu coming soon</p>'}
+    </article>`}).join('');
+  document.getElementById('resortGrid').innerHTML=db.resorts.map(r=>
+   `<article><div class="icon">${r.emoji||'🏖️'}</div><h3>${esc(r.name)}</h3>
+    <p>📍 ${esc(r.location)} · <span class="stars">★★★★★</span> ${r.rating}<br>${esc(r.description||'')}</p>
+    <p><b>${esc(r.roomType)}</b><br><b style="color:#38bdf8;font-size:22px">${taka(r.pricePerNight)}</b> / night</p>
+    <button class="btn" style="width:100%" onclick="openBooking('${r.id}')">📅 Book Now — Select Days</button></article>`).join('');
+}
+function openBooking(id){
+  ensureCollections();
+  selectedResort=db.resorts.find(r=>r.id===id); if(!selectedResort)return;
+  document.getElementById('bookTitle').textContent='🏖️ '+selectedResort.name;
+  const today=new Date(), out=new Date(Date.now()+86400000*2);
+  const fmt=d=>d.toISOString().slice(0,10);
+  document.getElementById('bkIn').value=fmt(today);
+  document.getElementById('bkIn').min=fmt(today);
+  document.getElementById('bkOut').value=fmt(out);
+  document.getElementById('payGrid').innerHTML=PAY_METHODS.map((p,i)=>
+   `<button type="button" class="pay-method ${p.name===selectedPay.name?'on':''}" onclick="selectPay(${i})">
+     <span class="pay-logo" style="background:${p.color}">${p.logo}</span><br>${p.name}</button>`).join('');
+  calcBooking(); updatePayInstruction();
+  document.getElementById('bookModal').hidden=false;
+}
+function selectPay(i){selectedPay=PAY_METHODS[i];openBooking(selectedResort.id)}
+function bookingCalc(){
+  const inD=new Date(document.getElementById('bkIn').value);
+  const outD=new Date(document.getElementById('bkOut').value);
+  const nights=Math.round((outD-inD)/86400000);
+  return {nights,total:nights>0?nights*selectedResort.pricePerNight:0};
+}
+function calcBooking(){
+  const {nights,total}=bookingCalc();
+  document.getElementById('bkSummary').innerHTML=nights>0
+   ?`🛏️ ${esc(selectedResort.roomType)}<br>📅 <b>${nights} night(s)</b> × ${taka(selectedResort.pricePerNight)} = <b style="font-size:19px">${taka(total)}</b>`
+   :'⚠️ Check-out date must be after check-in date';
+  updatePayInstruction();
+}
+function updatePayInstruction(){
+  const {total}=bookingCalc();
+  document.getElementById('payInstruction').innerHTML=
+   `Pay <b>${taka(total)}</b> to <b>${selectedPay.name}</b> (${selectedPay.type}): <b>${selectedPay.number}</b><br>Payment shesh hole niche Transaction ID (TrxID) diye submit koro.`;
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  renderPublic();
+  document.getElementById('bookForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const {nights,total}=bookingCalc();
+    if(nights<=0)return toast('⚠️ Select valid days');
+    const guest=document.getElementById('bkName').value.trim();
+    const phone=document.getElementById('bkPhone').value.trim();
+    const trx=document.getElementById('bkTrx').value.trim();
+    if(!guest||!phone||!trx)return toast('⚠️ Name, phone and Transaction ID required');
+    ensureCollections();
+    if(db.payments.some(p=>p.method===selectedPay.name&&p.transactionId===trx))
+      return toast('⚠️ This Transaction ID is already submitted');
+    const booking={id:uid(),guest,room:selectedResort.roomType,resort:selectedResort.name,
+      checkIn:document.getElementById('bkIn').value,checkOut:document.getElementById('bkOut').value,
+      guests:Number(document.getElementById('bkGuests').value||1),nights,total,
+      status:'Pending Verification'};
+    db.bookings.push(booking);
+    db.payments.push({id:uid(),customer:guest,phone,method:selectedPay.name,amount:total,
+      transactionId:trx,sender:document.getElementById('bkSender').value.trim(),
+      booking:selectedResort.name+' ('+nights+' nights)',bookingId:booking.id,
+      status:'Pending Verification'});
+    if(!db.customers.some(c=>c.phone===phone))
+      db.customers.push({id:uid(),name:guest,phone,email:'',visits:1});
+    // Public booking: save through API if live (guest endpoint), else local
+    if(LIVE){
+      try{
+        const r=await fetch('/api/public-booking',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({booking,payment:db.payments[db.payments.length-1],
+            customer:{name:guest,phone}})});
+        if(!r.ok)throw new Error('save failed');
+      }catch{ toast('⚠️ Server-e save hoyni, abar try koro'); return; }
+    } else save();
+    document.getElementById('bookModal').hidden=true;
+    e.target.reset();
+    toast('✅ Booking submitted! Admin approval-er por confirm hobe.');
+    alert('✅ Payment submitted successfully!\n\nBooking: '+selectedResort.name+'\nDays: '+nights+' night(s)\nAmount: '+taka(total)+' via '+selectedPay.name+'\nTransaction ID: '+trx+'\n\nStatus: Pending Verification\nAdmin approve korlei booking confirmed hobe.');
+  });
+});
+
 /* Landing */
 .announce{background:linear-gradient(90deg,#1d4ed8,#0891b2);text-align:center;padding:9px;font-weight:700;font-size:14px}
 .nav{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:15px 6vw;background:rgba(5,11,30,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
@@ -93,6 +192,14 @@ tbody tr{animation:fadeUp .35s ease both}tr:hover td{background:rgba(37,99,235,.
 .kcard{background:rgba(255,255,255,.96);color:#17203a;border-radius:15px;padding:16px;margin-bottom:14px;animation:fadeUp .45s ease both}
 .kcard p{color:#3d4763;margin:7px 0;line-height:1.5}
 .kcard button{width:100%;padding:11px;border:0;border-radius:10px;color:#fff;font-weight:800;background:linear-gradient(90deg,var(--blue),#06b6d4)}
+.pay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:12px 0}
+.pay-method{border:2px solid var(--line);background:rgba(255,255,255,.96);border-radius:14px;padding:12px 6px;text-align:center;color:#17203a;font-weight:800}
+.pay-method.on{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.35)}
+.pay-logo{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:13px;color:#fff;font-size:19px;font-weight:900;margin-bottom:6px}
+.food-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(56,189,248,.14)}
+.stars{color:#fbbf24}
+.book-box{background:#0a1736;border:1px solid var(--line);border-radius:22px;padding:28px;width:100%;max-width:560px;max-height:92vh;overflow:auto;animation:pop .3s ease both}
+.book-box label{font-size:14px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static}.sidebar nav{flex-direction:row;flex-wrap:wrap}.pos-wrap,.board{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -103,7 +210,7 @@ tbody tr{animation:fadeUp .35s ease both}tr:hover td{background:rgba(37,99,235,.
   <header class="nav">
     <a class="brand" href="#"><span class="mark">D</span>DineResort <span>OS</span></a>
     <nav style="display:flex;gap:22px;align-items:center">
-      <a href="#modules" style="color:#b8c9e8">Modules</a>
+      <a href="#restaurants" style="color:#b8c9e8">Restaurants</a><a href="#resorts" style="color:#b8c9e8">Resorts</a><a href="#modules" style="color:#b8c9e8">Modules</a>
       <button class="btn" style="padding:10px 20px" onclick="showLogin()">Open Admin Panel →</button>
     </nav>
   </header>
@@ -130,6 +237,16 @@ tbody tr{animation:fadeUp .35s ease both}tr:hover td{background:rgba(37,99,235,.
     <h2>From the first tap to the last receipt</h2>
     <div class="grid" id="moduleGrid"></div>
   </section>
+  <section id="restaurants" class="section">
+    <p class="kicker">Our Restaurants</p>
+    <h2>Restaurants &amp; Food Menu</h2>
+    <div class="grid" id="restaurantGrid"></div>
+  </section>
+  <section id="resorts" class="section">
+    <p class="kicker">Book Your Stay</p>
+    <h2>Resorts — Select Your Days &amp; Book</h2>
+    <div class="grid" id="resortGrid"></div>
+  </section>
   <section class="section" style="text-align:center">
     <h2>Run a smarter restaurant &amp; resort today</h2>
     <p class="sub" style="margin:0 auto 24px">Full feature access with demo data — open the admin panel and try everything.</p>
@@ -138,6 +255,32 @@ tbody tr{animation:fadeUp .35s ease both}tr:hover td{background:rgba(37,99,235,.
   <footer><p><b>DineResort OS</b> — Restaurant &amp; Resort Management System</p>
   <p>By <b>Mahatab</b> · Ali Ishraq Patoary · Department of Computer</p></footer>
 </div>
+
+<!-- ============ BOOKING + PAYMENT GATEWAY ============ -->
+<div id="bookModal" class="modal" hidden><div class="book-box">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h2 id="bookTitle">Book Resort</h2>
+    <button class="row-btn" onclick="document.getElementById('bookModal').hidden=true">✕</button>
+  </div>
+  <p style="color:var(--muted);margin-bottom:16px">Select your days, pay with a local payment method, enter the Transaction ID — after admin approval your booking will be confirmed.</p>
+  <form id="bookForm">
+    <label>Your Name<input id="bkName" required placeholder="Full name"></label>
+    <label>Phone Number<input id="bkPhone" required placeholder="01XXXXXXXXX"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label>Check-in Date<input id="bkIn" type="date" required onchange="calcBooking()"></label>
+      <label>Check-out Date<input id="bkOut" type="date" required onchange="calcBooking()"></label>
+    </div>
+    <label>Guests<input id="bkGuests" type="number" value="2" min="1" max="10"></label>
+    <div id="bkSummary" class="demo" style="margin-bottom:14px"></div>
+    <h3 style="margin:14px 0 4px">💳 Payment Gateway — Select Method</h3>
+    <div class="pay-grid" id="payGrid"></div>
+    <div id="payInstruction" class="demo" style="margin-bottom:14px"></div>
+    <label>Sender Number (number you paid from)<input id="bkSender" placeholder="01XXXXXXXXX"></label>
+    <label>Transaction ID (TrxID)<input id="bkTrx" required placeholder="e.g. 9HX7K2LMNP"></label>
+    <button class="btn" type="submit" style="width:100%;font-size:17px">✅ Complete Payment &amp; Submit Booking</button>
+    <p style="text-align:center;color:var(--muted);margin-top:10px;font-size:13px">Status: Pending Verification → Admin Approval → Booking Confirmed</p>
+  </form>
+</div></div>
 
 <!-- ============ LOGIN ============ -->
 <div id="loginView" style="display:none">
@@ -189,12 +332,27 @@ const seed = () => ({
   rooms:[{id:uid(),number:'101',type:'Deluxe King',price:6500,capacity:2,status:'Available'},{id:uid(),number:'102',type:'Deluxe Twin',price:5800,capacity:2,status:'Occupied'},{id:uid(),number:'201',type:'Family Suite',price:12000,capacity:4,status:'Available'},{id:uid(),number:'301',type:'Presidential Suite',price:25000,capacity:4,status:'Maintenance'}],
   bookings:[{id:uid(),guest:'Rahim Uddin',room:'102',checkIn:'2026-12-18',checkOut:'2026-12-20',guests:2,status:'Checked-in'},{id:uid(),guest:'Fatema Begum',room:'201',checkIn:'2026-12-22',checkOut:'2026-12-25',guests:4,status:'Confirmed'}],
   tables:[{id:uid(),number:'T-01',seats:2,location:'Indoor',status:'Available'},{id:uid(),number:'T-02',seats:4,location:'Indoor',status:'Occupied'},{id:uid(),number:'T-03',seats:6,location:'Poolside',status:'Reserved'},{id:uid(),number:'T-04',seats:4,location:'Garden',status:'Available'}],
-  menu:[{id:uid(),name:'Chicken Biryani',category:'Main Course',price:380,status:'Available'},{id:uid(),name:'Beef Kala Bhuna',category:'Main Course',price:520,status:'Available'},{id:uid(),name:'Grilled Fish',category:'Main Course',price:650,status:'Available'},{id:uid(),name:'Fresh Orange Juice',category:'Beverage',price:180,status:'Available'},{id:uid(),name:'Borhani',category:'Beverage',price:60,status:'Available'},{id:uid(),name:'Chocolate Brownie',category:'Dessert',price:220,status:'Sold Out'}],
+  menu:[{id:uid(),restaurant:'DineResort Main Restaurant',name:'Chicken Biryani',category:'Main Course',price:380,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Beef Kala Bhuna',category:'Main Course',price:520,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Grilled Fish',category:'Main Course',price:650,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Fresh Orange Juice',category:'Beverage',price:180,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Borhani',category:'Beverage',price:60,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Chocolate Brownie',category:'Dessert',price:220,status:'Sold Out'},
+  {id:uid(),restaurant:'Sea View Grill House',name:'Grilled Pomfret',category:'Main Course',price:850,status:'Available'},
+  {id:uid(),restaurant:'Sea View Grill House',name:'Prawn BBQ Platter',category:'Starter',price:720,status:'Available'},
+  {id:uid(),restaurant:'Sea View Grill House',name:'Crab Masala',category:'Main Course',price:680,status:'Available'},
+  {id:uid(),restaurant:'Spice Route Kitchen',name:'Butter Chicken',category:'Main Course',price:460,status:'Available'},
+  {id:uid(),restaurant:'Spice Route Kitchen',name:'Hakka Noodles',category:'Main Course',price:320,status:'Available'},
+  {id:uid(),restaurant:'Spice Route Kitchen',name:'Thai Soup',category:'Starter',price:280,status:'Available'}],
   orders:[{id:uid(),table:'T-02',items:'2 × Chicken Biryani, 2 × Orange Juice',total:1120,status:'Preparing'},{id:uid(),table:'T-03',items:'1 × Grilled Fish, 1 × Beef Kala Bhuna',total:1170,status:'Served'}],
   customers:[{id:uid(),name:'Rahim Uddin',phone:'01XXXXXXXXX',email:'rahim@example.com',visits:5},{id:uid(),name:'Fatema Begum',phone:'01XXXXXXXXX',email:'fatema@example.com',visits:3}],
   staff:[{id:uid(),name:'Arif Hossain',role:'Manager',shift:'Morning',salary:55000},{id:uid(),name:'Nusrat Jahan',role:'Receptionist',shift:'Morning',salary:32000},{id:uid(),name:'Tanvir Ahmed',role:'Chef',shift:'Evening',salary:48000},{id:uid(),name:'Sakib Rahman',role:'Waiter',shift:'Evening',salary:22000}],
   bills:[{id:uid(),customer:'Rahim Uddin',details:'Room 102 (2 nights) + Restaurant',amount:12720,status:'Pending'},{id:uid(),customer:'Fatema Begum',details:'Family Suite advance',amount:12000,status:'Paid'}],
   inventory:[{id:uid(),name:'Chinigura Rice',unit:'kg',stock:45,reorderLevel:20,supplier:'Dhaka Rice Traders'},{id:uid(),name:'Chicken Breast',unit:'kg',stock:12,reorderLevel:15,supplier:'Fresh Meat BD'},{id:uid(),name:'Cooking Oil',unit:'L',stock:6,reorderLevel:10,supplier:'Shwapno Wholesale'},{id:uid(),name:'Onion',unit:'kg',stock:30,reorderLevel:15,supplier:'Karwan Bazar'},{id:uid(),name:'Garam Masala',unit:'kg',stock:2,reorderLevel:3,supplier:'Radhuni Distributor'},{id:uid(),name:'Mineral Water',unit:'pcs',stock:80,reorderLevel:24,supplier:'Mum Water'}],
+  restaurants:[
+  {id:uid(),name:'DineResort Main Restaurant',cuisine:'Bengali & Continental',location:"Cox's Bazar",rating:4.9,emoji:'🍽️',status:'Open'},
+  {id:uid(),name:'Sea View Grill House',cuisine:'Seafood & BBQ',location:"Beach Road, Cox's Bazar",rating:4.8,emoji:'🦐',status:'Open'},
+  {id:uid(),name:'Spice Route Kitchen',cuisine:'Indian & Chinese',location:"Marine Drive, Cox's Bazar",rating:4.7,emoji:'🌶️',status:'Open'}],
+  resorts:[
+  {id:uid(),name:'DineResort Sea Palace',location:"Cox's Bazar Beach",roomType:'Deluxe King Sea View',pricePerNight:6500,rating:4.9,emoji:'🏖️',description:'Luxury beach resort with pool, restaurant and sea-view rooms.',status:'Open'},
+  {id:uid(),name:'DineResort Hill Retreat',location:'Sajek Valley',roomType:'Mountain View Cottage',pricePerNight:5500,rating:4.8,emoji:'⛰️',description:'Mountain-view cottages, cloud-touching mornings.',status:'Open'},
+  {id:uid(),name:'DineResort Lake View',location:'Rangamati',roomType:'Family Lake Suite',pricePerNight:4800,rating:4.7,emoji:'🏞️',description:'Lake-side family resort with boat rides and garden restaurant.',status:'Open'}],
+  payments:[],
   expenses:[{id:uid(),title:'Staff Salary (December)',category:'Salary',amount:160000,date:'2026-12-01'},{id:uid(),title:'Ingredients Purchase',category:'Inventory',amount:45000,date:'2026-12-10'},{id:uid(),title:'Electricity Bill',category:'Utilities',amount:18500,date:'2026-12-12'},{id:uid(),title:'Shop Rent',category:'Rent',amount:60000,date:'2026-12-01'}]
 });
 function uid(){return Math.random().toString(36).slice(2,10)}
@@ -227,15 +385,18 @@ const MODULES = {
   pos:{icon:'🧾',label:'POS'},
   kitchen:{icon:'👨‍🍳',label:'Kitchen Display'},
   rooms:{icon:'🛏️',label:'Rooms',fields:[['number','Room Number','text'],['type','Room Type','text'],['price','Price / Night (৳)','number'],['capacity','Capacity','number'],['status','Status','select',['Available','Occupied','Maintenance']]]},
-  bookings:{icon:'📅',label:'Bookings',fields:[['guest','Guest Name','text'],['room','Room Number','text'],['checkIn','Check-in','date'],['checkOut','Check-out','date'],['guests','Guests','number'],['status','Status','select',['Confirmed','Checked-in','Checked-out','Cancelled']]]},
+  bookings:{icon:'📅',label:'Bookings',fields:[['guest','Guest Name','text'],['room','Room Number','text'],['checkIn','Check-in','date'],['checkOut','Check-out','date'],['guests','Guests','number'],['status','Status','select',['Pending Verification','Confirmed','Checked-in','Checked-out','Cancelled','Rejected']]]},
   tables:{icon:'🍽️',label:'Tables',fields:[['number','Table Number','text'],['seats','Seats','number'],['location','Location','text'],['status','Status','select',['Available','Occupied','Reserved']]]},
-  menu:{icon:'📖',label:'Menu',fields:[['name','Item Name','text'],['category','Category','select',['Starter','Main Course','Dessert','Beverage']],['price','Price (৳)','number'],['status','Status','select',['Available','Sold Out']]]},
+  menu:{icon:'📖',label:'Menu',fields:[['restaurant','Restaurant','text'],['name','Item Name','text'],['category','Category','select',['Starter','Main Course','Dessert','Beverage']],['price','Price (৳)','number'],['status','Status','select',['Available','Sold Out']]]},
   orders:{icon:'🧾',label:'Orders',fields:[['table','Table','text'],['items','Items','text'],['total','Total (৳)','number'],['status','Status','select',['Pending','Preparing','Served','Paid']]]},
   customers:{icon:'👥',label:'Customers',fields:[['name','Name','text'],['phone','Phone','text'],['email','Email','email'],['visits','Total Visits','number']]},
   staff:{icon:'🧑‍💼',label:'Staff',fields:[['name','Name','text'],['role','Role','select',['Manager','Receptionist','Chef','Waiter','Housekeeping']],['shift','Shift','select',['Morning','Evening','Night']],['salary','Salary (৳)','number']]},
   bills:{icon:'💳',label:'Billing',fields:[['customer','Customer','text'],['details','Details','text'],['amount','Amount (৳)','number'],['status','Status','select',['Pending','Paid']]]},
   inventory:{icon:'📦',label:'Inventory',fields:[['name','Item Name','text'],['unit','Unit','select',['kg','L','pcs','g']],['stock','Current Stock','number'],['reorderLevel','Reorder Level','number'],['supplier','Supplier','text']]},
   expenses:{icon:'💰',label:'Finance',fields:[['title','Expense Title','text'],['category','Category','select',['Salary','Inventory','Utilities','Rent','Marketing','Other']],['amount','Amount (৳)','number'],['date','Date','date']]},
+  restaurants:{icon:'🍽️',label:'Restaurants',fields:[['name','Restaurant Name','text'],['cuisine','Cuisine','text'],['location','Location','text'],['rating','Rating','number'],['status','Status','select',['Open','Closed']]]},
+  resorts:{icon:'🏖️',label:'Resorts',fields:[['name','Resort Name','text'],['location','Location','text'],['roomType','Room Type','text'],['pricePerNight','Price / Night (৳)','number'],['rating','Rating','number'],['status','Status','select',['Open','Closed']]]},
+  payments:{icon:'💳',label:'Payments',fields:[['customer','Customer','text'],['phone','Phone','text'],['method','Method','select',['bKash','Nagad','Rocket','Upay','Bank Transfer','Card','Cash']],['amount','Amount (৳)','number'],['transactionId','Transaction ID','text'],['booking','Booking','text'],['status','Status','select',['Pending Verification','Approved','Rejected']]]},
   database:{icon:'🗄️',label:'Database'}
 };
 const LANDING_MODULES = [['🧾','Point of Sale','Touch-first POS with split bills, discount, service charge and Cash/bKash/Nagad/Card.','pos'],
@@ -246,12 +407,111 @@ const LANDING_MODULES = [['🧾','Point of Sale','Touch-first POS with split bil
 ['🗄️','Database & Backup','Live record counts, JSON backup and demo reset.','database'],
 ['📱','Online Ordering','Your own branded storefront with delivery tracking.','orders'],
 ['🔐','Security & Roles','Admin, Receptionist and Waiter role-based login.','staff']];
-const MONEY=['price','total','salary','amount'];
+const MONEY=['price','total','salary','amount','pricePerNight'];
 let current='dashboard', editingId=null, cart={}, payMethod='Cash';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const taka=v=>'৳'+Number(v||0).toLocaleString('en-IN');
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2800)}
+
+/* Public: Restaurants, Resorts, Booking, Payment Gateway */
+const PAY_METHODS=[
+ {name:'bKash',logo:'b',color:'#e2136e',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Nagad',logo:'N',color:'#f6921e',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Rocket',logo:'R',color:'#8c3494',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Upay',logo:'U',color:'#00a651',number:'01XXXXXXXXX',type:'Personal'},
+ {name:'Bank Transfer',logo:'🏦',color:'#2563eb',number:'DineResort OS Ltd. A/C 1234567890',type:'Bank'},
+ {name:'Card',logo:'💳',color:'#0f172a',number:'Visa / Mastercard',type:'Card'}];
+let selectedResort=null, selectedPay=PAY_METHODS[0];
+function ensureCollections(){['restaurants','resorts','payments'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=seed()[k]})}
+function renderPublic(){
+  ensureCollections();
+  const rg=document.getElementById('restaurantGrid'); if(!rg)return;
+  rg.innerHTML=db.restaurants.map(r=>{
+    const items=db.menu.filter(m=>m.restaurant===r.name);
+    return `<article><div class="icon">${r.emoji||'🍽️'}</div><h3>${esc(r.name)}</h3>
+    <p>${esc(r.cuisine)} · 📍 ${esc(r.location)}<br><span class="stars">★★★★★</span> ${r.rating} · ${pill(r.status||'Open')}</p>
+    ${items.length?items.map(m=>`<div class="food-row"><span>${esc(m.name)}<br><small style="color:var(--muted)">${esc(m.category)} · ${esc(m.status)}</small></span><b style="color:#38bdf8">${taka(m.price)}</b></div>`).join(''):'<p>Menu coming soon</p>'}
+    </article>`}).join('');
+  document.getElementById('resortGrid').innerHTML=db.resorts.map(r=>
+   `<article><div class="icon">${r.emoji||'🏖️'}</div><h3>${esc(r.name)}</h3>
+    <p>📍 ${esc(r.location)} · <span class="stars">★★★★★</span> ${r.rating}<br>${esc(r.description||'')}</p>
+    <p><b>${esc(r.roomType)}</b><br><b style="color:#38bdf8;font-size:22px">${taka(r.pricePerNight)}</b> / night</p>
+    <button class="btn" style="width:100%" onclick="openBooking('${r.id}')">📅 Book Now — Select Days</button></article>`).join('');
+}
+function openBooking(id){
+  ensureCollections();
+  selectedResort=db.resorts.find(r=>r.id===id); if(!selectedResort)return;
+  document.getElementById('bookTitle').textContent='🏖️ '+selectedResort.name;
+  const today=new Date(), out=new Date(Date.now()+86400000*2);
+  const fmt=d=>d.toISOString().slice(0,10);
+  document.getElementById('bkIn').value=fmt(today);
+  document.getElementById('bkIn').min=fmt(today);
+  document.getElementById('bkOut').value=fmt(out);
+  document.getElementById('payGrid').innerHTML=PAY_METHODS.map((p,i)=>
+   `<button type="button" class="pay-method ${p.name===selectedPay.name?'on':''}" onclick="selectPay(${i})">
+     <span class="pay-logo" style="background:${p.color}">${p.logo}</span><br>${p.name}</button>`).join('');
+  calcBooking(); updatePayInstruction();
+  document.getElementById('bookModal').hidden=false;
+}
+function selectPay(i){selectedPay=PAY_METHODS[i];openBooking(selectedResort.id)}
+function bookingCalc(){
+  const inD=new Date(document.getElementById('bkIn').value);
+  const outD=new Date(document.getElementById('bkOut').value);
+  const nights=Math.round((outD-inD)/86400000);
+  return {nights,total:nights>0?nights*selectedResort.pricePerNight:0};
+}
+function calcBooking(){
+  const {nights,total}=bookingCalc();
+  document.getElementById('bkSummary').innerHTML=nights>0
+   ?`🛏️ ${esc(selectedResort.roomType)}<br>📅 <b>${nights} night(s)</b> × ${taka(selectedResort.pricePerNight)} = <b style="font-size:19px">${taka(total)}</b>`
+   :'⚠️ Check-out date must be after check-in date';
+  updatePayInstruction();
+}
+function updatePayInstruction(){
+  const {total}=bookingCalc();
+  document.getElementById('payInstruction').innerHTML=
+   `Pay <b>${taka(total)}</b> to <b>${selectedPay.name}</b> (${selectedPay.type}): <b>${selectedPay.number}</b><br>Payment shesh hole niche Transaction ID (TrxID) diye submit koro.`;
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  renderPublic();
+  document.getElementById('bookForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const {nights,total}=bookingCalc();
+    if(nights<=0)return toast('⚠️ Select valid days');
+    const guest=document.getElementById('bkName').value.trim();
+    const phone=document.getElementById('bkPhone').value.trim();
+    const trx=document.getElementById('bkTrx').value.trim();
+    if(!guest||!phone||!trx)return toast('⚠️ Name, phone and Transaction ID required');
+    ensureCollections();
+    if(db.payments.some(p=>p.method===selectedPay.name&&p.transactionId===trx))
+      return toast('⚠️ This Transaction ID is already submitted');
+    const booking={id:uid(),guest,room:selectedResort.roomType,resort:selectedResort.name,
+      checkIn:document.getElementById('bkIn').value,checkOut:document.getElementById('bkOut').value,
+      guests:Number(document.getElementById('bkGuests').value||1),nights,total,
+      status:'Pending Verification'};
+    db.bookings.push(booking);
+    db.payments.push({id:uid(),customer:guest,phone,method:selectedPay.name,amount:total,
+      transactionId:trx,sender:document.getElementById('bkSender').value.trim(),
+      booking:selectedResort.name+' ('+nights+' nights)',bookingId:booking.id,
+      status:'Pending Verification'});
+    if(!db.customers.some(c=>c.phone===phone))
+      db.customers.push({id:uid(),name:guest,phone,email:'',visits:1});
+    // Public booking: save through API if live (guest endpoint), else local
+    if(LIVE){
+      try{
+        const r=await fetch('/api/public-booking',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({booking,payment:db.payments[db.payments.length-1],
+            customer:{name:guest,phone}})});
+        if(!r.ok)throw new Error('save failed');
+      }catch{ toast('⚠️ Server-e save hoyni, abar try koro'); return; }
+    } else save();
+    document.getElementById('bookModal').hidden=true;
+    e.target.reset();
+    toast('✅ Booking submitted! Admin approval-er por confirm hobe.');
+    alert('✅ Payment submitted successfully!\n\nBooking: '+selectedResort.name+'\nDays: '+nights+' night(s)\nAmount: '+taka(total)+' via '+selectedPay.name+'\nTransaction ID: '+trx+'\n\nStatus: Pending Verification\nAdmin approve korlei booking confirmed hobe.');
+  });
+});
 
 /* Landing */
 $('#moduleGrid').innerHTML = LANDING_MODULES.map(([i,t,d,mod])=>
@@ -277,7 +537,7 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();
   $('#loginError').hidden=true;
   $('#userName').textContent=u.name;$('#userRole').textContent=u.role+' · Department of Computer';
   $('#landingView').style.display='none';$('#loginView').style.display='none';$('#adminView').style.display='block';
-  loadModule(afterLogin);toast('👋 Welcome, '+u.name);};
+  ensureCollections();renderPublic();loadModule(afterLogin);toast('👋 Welcome, '+u.name);};
 function logout(){authToken='';sessionStorage.removeItem('dineresort_token');showLanding();toast('🚪 Logged out')}
 
 /* Admin */
@@ -321,9 +581,9 @@ function renderDashboard(){
   +db.orders.slice(-6).reverse().map(o=>`<tr><td>${esc(o.table)}</td><td>${esc(o.items)}</td><td><b>${taka(o.total)}</b></td><td>${pill(o.status)}</td></tr>`).join('')
   +'</tbody></table></div></div>';
 }
-function pill(v){const c=['Available','Paid','Served','Confirmed','Checked-in'].includes(v)?'green':
-  ['Pending','Preparing','Reserved','Maintenance'].includes(v)?'amber':
-  ['Occupied','Sold Out','Cancelled'].includes(v)?'red':'';
+function pill(v){const c=['Available','Paid','Served','Confirmed','Checked-in','Approved','Open'].includes(v)?'green':
+  ['Pending','Preparing','Reserved','Maintenance','Pending Verification'].includes(v)?'amber':
+  ['Occupied','Sold Out','Cancelled','Rejected','Closed'].includes(v)?'red':'';
   return `<span class="pill ${c}">${esc(v)}</span>`}
 function renderTable(col){
   const fields=MODULES[col].fields,q=$('#search').value.trim().toLowerCase();
@@ -338,6 +598,7 @@ function renderTable(col){
    +rows.map(r=>'<tr>'+fields.map(([k])=>k==='status'?'<td>'+pill(r[k])+'</td>':
       MONEY.includes(k)?'<td><b>'+taka(r[k])+'</b></td>':'<td>'+esc(r[k])+'</td>').join('')
      +'<td>'+(col==='bills'?`<button class="row-btn" onclick="printInvoice('${r.id}')">🖨️ Invoice</button>`:'')
+     +(col==='payments'&&r.status==='Pending Verification'?`<button class="row-btn" onclick="approvePayment('${r.id}')">✅ Approve</button><button class="row-btn del" onclick="rejectPayment('${r.id}')">❌ Reject</button>`:'')
      +`<button class="row-btn" onclick="openForm('${col}','${r.id}')">✏️ Edit</button>`
      +`<button class="row-btn del" onclick="removeItem('${col}','${r.id}')">🗑️ Delete</button></td></tr>`).join('')
    +'</tbody></table></div>'+(rows.length?'':'<p style="text-align:center;color:var(--muted);padding:28px">No records. + Add New diye add koro.</p>')+'</div>';
@@ -367,6 +628,17 @@ $('#exportBtn').onclick=()=>{const col=current,fields=MODULES[col].fields;
   const rows=[fields.map(f=>f[1]).join(',')].concat(db[col].map(r=>fields.map(([k])=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(',')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
   a.download=col+'.csv';a.click();toast('⬇️ '+col+'.csv downloaded')};
+function approvePayment(id){const p=db.payments.find(x=>x.id===id);if(!p)return;
+  p.status='Approved';
+  const b=db.bookings.find(x=>x.id===p.bookingId);
+  if(b)b.status='Confirmed';
+  db.bills.push({id:uid(),customer:p.customer,details:'Resort booking payment ('+p.method+' TrxID: '+p.transactionId+')',amount:p.amount,status:'Paid'});
+  save();loadModule(current);renderPublic();toast('✅ Payment approved — booking confirmed!')}
+function rejectPayment(id){const p=db.payments.find(x=>x.id===id);if(!p)return;
+  p.status='Rejected';
+  const b=db.bookings.find(x=>x.id===p.bookingId);
+  if(b)b.status='Rejected';
+  save();loadModule(current);toast('❌ Payment rejected')}
 function printInvoice(id){const b=db.bills.find(x=>x.id===id);if(!b)return;
   const w=window.open('','_blank');
   w.document.write(`<html><head><title>Invoice</title><style>body{font-family:sans-serif;padding:40px;color:#17203a}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px solid #ddd;padding:12px;text-align:left}.total{font-size:22px;font-weight:800;text-align:right}</style></head><body>

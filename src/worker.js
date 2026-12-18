@@ -6,6 +6,7 @@
  *   POST /api/login   {username, password} -> {token, name, role}
  *   GET  /api/state   (Bearer token) -> full database state
  *   PUT  /api/state   (Bearer token) -> save full database state to D1
+ *   POST /api/public-booking -> guest resort booking + payment TrxID (admin approves)
  *   GET  /api/health  -> {ok:true}
  * Everything else is served from static assets (public/).
  */
@@ -17,19 +18,34 @@ const USERS = {
 };
 // Demo passwords: admin123 / recep123 / waiter123 (SHA-256 hashes above)
 
-const COLLECTIONS = ['rooms','bookings','tables','menu','orders','customers','staff','bills','inventory','expenses'];
+const COLLECTIONS = ['rooms','bookings','tables','menu','orders','customers','staff','bills','inventory','expenses','restaurants','resorts','payments'];
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const seed = () => ({
   rooms:[{id:uid(),number:'101',type:'Deluxe King',price:6500,capacity:2,status:'Available'},{id:uid(),number:'102',type:'Deluxe Twin',price:5800,capacity:2,status:'Occupied'},{id:uid(),number:'201',type:'Family Suite',price:12000,capacity:4,status:'Available'},{id:uid(),number:'301',type:'Presidential Suite',price:25000,capacity:4,status:'Maintenance'}],
   bookings:[{id:uid(),guest:'Rahim Uddin',room:'102',checkIn:'2026-12-18',checkOut:'2026-12-20',guests:2,status:'Checked-in'},{id:uid(),guest:'Fatema Begum',room:'201',checkIn:'2026-12-22',checkOut:'2026-12-25',guests:4,status:'Confirmed'}],
   tables:[{id:uid(),number:'T-01',seats:2,location:'Indoor',status:'Available'},{id:uid(),number:'T-02',seats:4,location:'Indoor',status:'Occupied'},{id:uid(),number:'T-03',seats:6,location:'Poolside',status:'Reserved'},{id:uid(),number:'T-04',seats:4,location:'Garden',status:'Available'}],
-  menu:[{id:uid(),name:'Chicken Biryani',category:'Main Course',price:380,status:'Available'},{id:uid(),name:'Beef Kala Bhuna',category:'Main Course',price:520,status:'Available'},{id:uid(),name:'Grilled Fish',category:'Main Course',price:650,status:'Available'},{id:uid(),name:'Fresh Orange Juice',category:'Beverage',price:180,status:'Available'},{id:uid(),name:'Borhani',category:'Beverage',price:60,status:'Available'},{id:uid(),name:'Chocolate Brownie',category:'Dessert',price:220,status:'Sold Out'}],
+  menu:[{id:uid(),restaurant:'DineResort Main Restaurant',name:'Chicken Biryani',category:'Main Course',price:380,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Beef Kala Bhuna',category:'Main Course',price:520,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Grilled Fish',category:'Main Course',price:650,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Fresh Orange Juice',category:'Beverage',price:180,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Borhani',category:'Beverage',price:60,status:'Available'},{id:uid(),restaurant:'DineResort Main Restaurant',name:'Chocolate Brownie',category:'Dessert',price:220,status:'Sold Out'},
+  {id:uid(),restaurant:'Sea View Grill House',name:'Grilled Pomfret',category:'Main Course',price:850,status:'Available'},
+  {id:uid(),restaurant:'Sea View Grill House',name:'Prawn BBQ Platter',category:'Starter',price:720,status:'Available'},
+  {id:uid(),restaurant:'Sea View Grill House',name:'Crab Masala',category:'Main Course',price:680,status:'Available'},
+  {id:uid(),restaurant:'Spice Route Kitchen',name:'Butter Chicken',category:'Main Course',price:460,status:'Available'},
+  {id:uid(),restaurant:'Spice Route Kitchen',name:'Hakka Noodles',category:'Main Course',price:320,status:'Available'},
+  {id:uid(),restaurant:'Spice Route Kitchen',name:'Thai Soup',category:'Starter',price:280,status:'Available'}],
   orders:[{id:uid(),table:'T-02',items:'2 × Chicken Biryani, 2 × Orange Juice',total:1120,status:'Preparing'},{id:uid(),table:'T-03',items:'1 × Grilled Fish, 1 × Beef Kala Bhuna',total:1170,status:'Served'}],
   customers:[{id:uid(),name:'Rahim Uddin',phone:'01XXXXXXXXX',email:'rahim@example.com',visits:5},{id:uid(),name:'Fatema Begum',phone:'01XXXXXXXXX',email:'fatema@example.com',visits:3}],
   staff:[{id:uid(),name:'Arif Hossain',role:'Manager',shift:'Morning',salary:55000},{id:uid(),name:'Nusrat Jahan',role:'Receptionist',shift:'Morning',salary:32000},{id:uid(),name:'Tanvir Ahmed',role:'Chef',shift:'Evening',salary:48000},{id:uid(),name:'Sakib Rahman',role:'Waiter',shift:'Evening',salary:22000}],
   bills:[{id:uid(),customer:'Rahim Uddin',details:'Room 102 (2 nights) + Restaurant',amount:12720,status:'Pending'},{id:uid(),customer:'Fatema Begum',details:'Family Suite advance',amount:12000,status:'Paid'}],
   inventory:[{id:uid(),name:'Chinigura Rice',unit:'kg',stock:45,reorderLevel:20,supplier:'Dhaka Rice Traders'},{id:uid(),name:'Chicken Breast',unit:'kg',stock:12,reorderLevel:15,supplier:'Fresh Meat BD'},{id:uid(),name:'Cooking Oil',unit:'L',stock:6,reorderLevel:10,supplier:'Shwapno Wholesale'},{id:uid(),name:'Onion',unit:'kg',stock:30,reorderLevel:15,supplier:'Karwan Bazar'},{id:uid(),name:'Garam Masala',unit:'kg',stock:2,reorderLevel:3,supplier:'Radhuni Distributor'},{id:uid(),name:'Mineral Water',unit:'pcs',stock:80,reorderLevel:24,supplier:'Mum Water'}],
+  restaurants:[
+  {id:uid(),name:'DineResort Main Restaurant',cuisine:'Bengali & Continental',location:"Cox's Bazar",rating:4.9,emoji:'🍽️',status:'Open'},
+  {id:uid(),name:'Sea View Grill House',cuisine:'Seafood & BBQ',location:"Beach Road, Cox's Bazar",rating:4.8,emoji:'🦐',status:'Open'},
+  {id:uid(),name:'Spice Route Kitchen',cuisine:'Indian & Chinese',location:"Marine Drive, Cox's Bazar",rating:4.7,emoji:'🌶️',status:'Open'}],
+  resorts:[
+  {id:uid(),name:'DineResort Sea Palace',location:"Cox's Bazar Beach",roomType:'Deluxe King Sea View',pricePerNight:6500,rating:4.9,emoji:'🏖️',description:'Luxury beach resort with pool, restaurant and sea-view rooms.',status:'Open'},
+  {id:uid(),name:'DineResort Hill Retreat',location:'Sajek Valley',roomType:'Mountain View Cottage',pricePerNight:5500,rating:4.8,emoji:'⛰️',description:'Mountain-view cottages, cloud-touching mornings.',status:'Open'},
+  {id:uid(),name:'DineResort Lake View',location:'Rangamati',roomType:'Family Lake Suite',pricePerNight:4800,rating:4.7,emoji:'🏞️',description:'Lake-side family resort with boat rides and garden restaurant.',status:'Open'}],
+  payments:[],
   expenses:[{id:uid(),title:'Staff Salary (December)',category:'Salary',amount:160000,date:'2026-12-01'},{id:uid(),title:'Ingredients Purchase',category:'Inventory',amount:45000,date:'2026-12-10'},{id:uid(),title:'Electricity Bill',category:'Utilities',amount:18500,date:'2026-12-12'},{id:uid(),title:'Shop Rent',category:'Rent',amount:60000,date:'2026-12-01'}],
 });
 
@@ -83,6 +99,14 @@ async function readState(env) {
   for (const row of results) {
     if (state[row.collection]) state[row.collection].push(JSON.parse(row.data));
   }
+  const defaults = seed();
+  let upgraded = false;
+  for (const col of COLLECTIONS) {
+    if (!state[col].length && defaults[col] && defaults[col].length && col !== 'payments') {
+      state[col] = defaults[col]; upgraded = true;
+    }
+  }
+  if (upgraded) await writeState(env, state);
   return state;
 }
 async function writeState(env, state) {
@@ -122,6 +146,34 @@ export default {
         await writeState(env, state);
         return json({ ok: true });
       }
+    }
+
+    if (url.pathname === '/api/public-booking' && request.method === 'POST') {
+      const body = await request.json().catch(() => null);
+      if (!body || !body.booking || !body.payment) return json({ error: 'Invalid booking' }, 400);
+      const { booking, payment, customer } = body;
+      if (!booking.guest || !booking.checkIn || !booking.checkOut ||
+          !payment.transactionId || !payment.method || !(Number(payment.amount) > 0)) {
+        return json({ error: 'Name, dates, payment method, amount and Transaction ID required' }, 400);
+      }
+      const state = await readState(env);
+      if (state.payments.some(p => p.method === payment.method &&
+          p.transactionId === payment.transactionId)) {
+        return json({ error: 'Transaction ID already submitted' }, 409);
+      }
+      booking.id = booking.id || uid();
+      booking.status = 'Pending Verification';
+      payment.id = payment.id || uid();
+      payment.bookingId = booking.id;
+      payment.status = 'Pending Verification';
+      state.bookings.push(booking);
+      state.payments.push(payment);
+      if (customer && customer.phone &&
+          !state.customers.some(c => c.phone === customer.phone)) {
+        state.customers.push({ id: uid(), name: customer.name, phone: customer.phone, email: '', visits: 1 });
+      }
+      await writeState(env, state);
+      return json({ ok: true, status: 'Pending Verification' });
     }
 
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
