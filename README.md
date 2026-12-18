@@ -39,3 +39,14 @@ npx wrangler deploy
 ## 💻 Run in VS Code
 Open `public/index.html` with Live Server — it also works offline
 with browser storage when no server is available.
+
+## 🏭 Industrial Upgrade (v2)
+- `database.sql` — complete MySQL schema: users, roles, restaurants, menu,
+  tables, orders, resorts, rooms, bookings, payment_methods, payments,
+  customers, staff, inventory, expenses, bills, audit_logs
+- Public website shows all restaurants with food items and resorts;
+  users select check-in/check-out days and book
+- Payment gateway: bKash, Nagad, Rocket, Upay, Bank Transfer, Card —
+  user pays, enters Transaction ID, booking stays **Pending Verification**
+- Staff/Admin panel: monitor bookings, approve/reject payments
+  (approval confirms the booking), manage restaurants, resorts and items
