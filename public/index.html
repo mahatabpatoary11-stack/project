@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#05070f">
 <!-- DineResort OS · By Mahatab · Ali Ishraq Patoary, Department of Computer
      Ekta file-ei shob: Landing + Admin Panel + POS + Kitchen Display + Database
-     Double-click kore browser-e kholo. Login: admin / admin123 -->
+     Double-click kore browser-e kholo. Login: admin (password owner-er kache) -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@5/400-italic.css">
@@ -523,7 +523,7 @@ th.act{text-align:right}
         <span><span class="i" data-i="check" data-s="16"></span>Role-based access</span>
         <span><span class="i" data-i="check" data-s="16"></span>Cloud database</span>
       </div>
-      <div class="democred"><span class="i" data-i="key" data-s="15"></span>Demo login: <b>admin</b> / <b>admin123</b></div>
+      <div class="democred"><span class="i" data-i="key" data-s="15"></span>Admin login: <b>admin</b> · password private</div>
     </div>
 
     <div class="visual" id="visual">
@@ -661,9 +661,9 @@ th.act{text-align:right}
       <button class="btn lg block" type="submit" id="loginBtn">Sign in <span class="i go" data-i="arrow" data-s="18"></span></button>
       <div class="demo-box"><small>Quick demo access</small>
         <div class="demo-chips">
-          <button type="button" data-u="admin" data-p="admin123"><b>👑 Admin</b><span>admin123</span></button>
-          <button type="button" data-u="receptionist" data-p="recep123"><b>🛎️ Reception</b><span>recep123</span></button>
-          <button type="button" data-u="waiter" data-p="waiter123"><b>🍽️ Waiter</b><span>waiter123</span></button>
+          <button type="button" data-u="admin" data-p=""><b>👑 Admin</b><span>private password</span></button>
+          <button type="button" data-u="receptionist" data-p=""><b>🛎️ Reception</b><span>read-only demo</span></button>
+          <button type="button" data-u="waiter" data-p=""><b>🍽️ Waiter</b><span>read-only demo</span></button>
         </div>
       </div>
       <p class="credit">Mahatab · Ali Ishraq Patoary · Department of Computer</p>
@@ -1009,9 +1009,11 @@ animateCounts($('#mock'));
 
 /* ================= VIEWS ================= */
 let afterLogin='dashboard';
+let currentRole='';
+const isAdmin=()=>currentRole==='Admin';
 function showLanding(){$('#landingView').style.display='';$('#loginView').style.display='none';$('#adminView').style.display='none';scrollTo(0,0)}
 function showLogin(mod){afterLogin=mod||'dashboard';$('#landingView').style.display='none';$('#loginView').style.display='grid';$('#adminView').style.display='none';scrollTo(0,0);setTimeout(()=>$('#loginUser').focus(),50)}
-const USERS={admin:{pass:'admin123',name:'Ali Ishraq Patoary',role:'Admin'},receptionist:{pass:'recep123',name:'Nusrat Jahan',role:'Receptionist'},waiter:{pass:'waiter123',name:'Sakib Rahman',role:'Waiter'}};
+const USERS={admin:{passHash:'b067a53be94c095606fde875150ff05537971dbd453448cafcd38840040572f0',name:'Ali Ishraq Patoary',role:'Admin'},receptionist:{passHash:'5d37ed314cf2b5c8462b52b12cd512e2ac4a180e75598da4f12bfb0dea6d0a67',name:'Nusrat Jahan',role:'Receptionist'},waiter:{passHash:'1a303e87599632e4a19d3603ca36a6762dea330dccb8017796d6a3b9f82154ac',name:'Sakib Rahman',role:'Waiter'}};
 
 /* Returns server user data, false for wrong password, or null when no API is reachable (Live Server / file) */
 async function apiLogin(username,password){
@@ -1035,16 +1037,21 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();
     const res=await apiLogin(username,password);
     if(res===false) return loginFail();
     if(res){ authToken=res.token; sessionStorage.setItem('dineresort_token',authToken); u={name:res.name,role:res.role}; }
-    else { const lu=USERS[username]; if(!lu||lu.pass!==password) return loginFail(); u=lu; }
+    else { const lu=USERS[username];
+      const ok = lu && (lu.passHash
+        ? [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(password)))].map(b=>b.toString(16).padStart(2,'0')).join('')===lu.passHash
+        : lu.pass===password);
+      if(!ok) return loginFail(); u=lu; }
     await loadState();
     $('#loginError').hidden=true;
+    currentRole=u.role;
     $('#userName').textContent=u.name;$('#userRole').textContent=u.role+' · Department of Computer';
     $('#userAvatar').textContent=u.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
     $('#landingView').style.display='none';$('#loginView').style.display='none';$('#adminView').style.display='block';
     scrollTo(0,0);loadModule(afterLogin);toast('Welcome, '+u.name,'info');
   }finally{btn.disabled=false;btn.innerHTML=label}
 };
-function logout(){authToken='';sessionStorage.removeItem('dineresort_token');toggleNav(false);showLanding();toast('Logged out','info')}
+function logout(){currentRole='';authToken='';sessionStorage.removeItem('dineresort_token');toggleNav(false);showLanding();toast('Logged out','info')}
 
 /* ================= ADMIN ================= */
 function renderNav(){
@@ -1075,7 +1082,7 @@ function loadModule(name){
   const first=($('#userName').textContent||'').split(' ')[0];
   const SUBS={pos:'Tap items, pick a payment method and checkout.',kitchen:'Live order board for the kitchen team.',database:'Cloud storage, backups and demo reset.'};
   $('#pageSub').textContent=name==='dashboard'?`${greeting()}, ${first}! Here's what's happening today.`:SUBS[name]||'Manage '+MODULES[name].label.toLowerCase();
-  $('#addBtn').style.display=MODULES[name].fields?'':'none';
+  $('#addBtn').style.display=(MODULES[name].fields&&isAdmin())?'':'none';
   $('#exportBtn').style.display=MODULES[name].fields?'':'none';
   $('.search').style.display=MODULES[name].fields?'':'none';
   const c=$('#content');c.classList.add('swap');void c.offsetWidth;c.classList.remove('swap');
@@ -1142,15 +1149,14 @@ function renderTable(col){
    +rows.map((r,n)=>`<tr style="animation-delay:${Math.min(n,12)*0.03}s">`+fields.map(([k],j)=>k==='status'?'<td>'+pill(r[k])+'</td>':
       MONEY.includes(k)?'<td class="money">'+taka(r[k])+'</td>':`<td>${j===0?'<b>'+esc(r[k])+'</b>':esc(r[k])}</td>`).join('')
      +'<td class="actions">'+(col==='bills'?`<button class="row-btn" title="Print invoice" onclick="printInvoice('${r.id}')">${I('printer',16)}</button>`:'')
-     +(col==='payments'&&r.status==='Pending Verification'?`<button class="row-btn" title="Approve payment" onclick="approvePayment('${r.id}')">✅ Approve</button><button class="row-btn del" title="Reject payment" onclick="rejectPayment('${r.id}')">❌ Reject</button>`:'')
-     +`<button class="row-btn" title="Edit" onclick="openForm('${col}','${r.id}')">${I('edit',16)}</button>`
-     +`<button class="row-btn del" title="Delete" onclick="removeItem('${col}','${r.id}')">${I('trash',16)}</button></td></tr>`).join('')
+     +(isAdmin()&&col==='payments'&&r.status==='Pending Verification'?`<button class="row-btn" title="Approve payment" onclick="approvePayment('${r.id}')">✅ Approve</button><button class="row-btn del" title="Reject payment" onclick="rejectPayment('${r.id}')">❌ Reject</button>`:'')
+     +(isAdmin()?`<button class="row-btn" title="Edit" onclick="openForm('${col}','${r.id}')">${I('edit',16)}</button><button class="row-btn del" title="Delete" onclick="removeItem('${col}','${r.id}')">${I('trash',16)}</button>`:'<span class="pill plain">Read-only</span>')+'</td></tr>').join('')
    +'</tbody></table>'+(rows.length?'':emptyState(q?'search':MODULES[col].icon,q?'No matching records':'No records'))+'</div></div>';
 }
 function closeModal(){$('#modal').hidden=true}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();toggleNav(false)}});
-function openForm(col,id){
+function openForm(col,id){if(!isAdmin())return toast('Read-only demo — only Admin can change data','warn');
   editingId=id||null;const item=id?db[col].find(x=>x.id===id):{};
   const ONE={expenses:'Expense',bills:'Bill',inventory:'Stock Item',staff:'Staff Member',menu:'Menu Item',customers:'Customer'};
   $('#modalTitle').textContent=(id?'Edit ':'Add ')+(ONE[col]||MODULES[col].label.replace(/s$/,''));
@@ -1168,7 +1174,7 @@ function openForm(col,id){
     save();closeModal();loadModule(current);toast('Saved to database')};
   $('#modal').hidden=false;setTimeout(()=>$('#form input,#form select')?.focus(),60);
 }
-function removeItem(col,id){if(!confirm('Delete this record?'))return;
+function removeItem(col,id){if(!isAdmin())return toast('Read-only demo — only Admin can change data','warn');if(!confirm('Delete this record?'))return;
   db[col]=db[col].filter(x=>x.id!==id);save();loadModule(current);toast('Record deleted','info')}
 $('#addBtn').onclick=()=>openForm(current);
 $('#search').addEventListener('input',()=>{if(MODULES[current].fields)renderTable(current)});
@@ -1176,13 +1182,13 @@ $('#exportBtn').onclick=()=>{const col=current,fields=MODULES[col].fields;
   const rows=[fields.map(f=>f[1]).join(',')].concat(db[col].map(r=>fields.map(([k])=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(',')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
   a.download=col+'.csv';a.click();toast(col+'.csv downloaded')};
-function approvePayment(id){const p=db.payments.find(x=>x.id===id);if(!p)return;
+function approvePayment(id){if(!isAdmin())return toast('Only Admin can approve payments','warn');const p=db.payments.find(x=>x.id===id);if(!p)return;
   p.status='Approved';
   const b=db.bookings.find(x=>x.id===p.bookingId);
   if(b)b.status='Confirmed';
   db.bills.push({id:uid(),customer:p.customer,details:'Resort booking payment ('+p.method+' TrxID: '+p.transactionId+')',amount:p.amount,status:'Paid'});
   save();renderNav();loadModule(current);renderPublic();toast('Payment approved — booking confirmed!')}
-function rejectPayment(id){const p=db.payments.find(x=>x.id===id);if(!p)return;
+function rejectPayment(id){if(!isAdmin())return toast('Only Admin can reject payments','warn');const p=db.payments.find(x=>x.id===id);if(!p)return;
   p.status='Rejected';
   const b=db.bookings.find(x=>x.id===p.bookingId);
   if(b)b.status='Rejected';

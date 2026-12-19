@@ -12,11 +12,11 @@
  */
 
 const USERS = {
-  admin:        { passHash: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', name: 'Ali Ishraq Patoary', role: 'Admin' },
+  admin:        { passHash: 'b067a53be94c095606fde875150ff05537971dbd453448cafcd38840040572f0', name: 'Ali Ishraq Patoary', role: 'Admin' },
   receptionist: { passHash: '5d37ed314cf2b5c8462b52b12cd512e2ac4a180e75598da4f12bfb0dea6d0a67', name: 'Nusrat Jahan', role: 'Receptionist' },
   waiter:       { passHash: '1a303e87599632e4a19d3603ca36a6762dea330dccb8017796d6a3b9f82154ac', name: 'Sakib Rahman', role: 'Waiter' },
 };
-// Demo passwords: admin123 / recep123 / waiter123 (SHA-256 hashes above)
+// Passwords are stored only as SHA-256 hashes. Staff accounts are read-only (see /api/state).
 
 const COLLECTIONS = ['rooms','bookings','tables','menu','orders','customers','staff','bills','inventory','expenses','restaurants','resorts','payments'];
 
@@ -65,16 +65,17 @@ async function sign(payload, secret) {
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 async function makeToken(username, env) {
+  if (!env.AUTH_SECRET) throw new Error('AUTH_SECRET is not configured');
   const payload = `${username}.${Date.now() + 1000 * 60 * 60 * 12}`; // 12 hours
-  return `${payload}.${await sign(payload, env.AUTH_SECRET || 'dineresort-demo-secret')}`;
+  return `${payload}.${await sign(payload, env.AUTH_SECRET)}`;
 }
 async function verifyToken(request, env) {
   const token = (request.headers.get('Authorization') || '').replace('Bearer ', '');
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   const [username, expiry, sig] = parts;
-  if (!USERS[username] || Number(expiry) < Date.now()) return null;
-  const expected = await sign(`${username}.${expiry}`, env.AUTH_SECRET || 'dineresort-demo-secret');
+  if (!env.AUTH_SECRET || !USERS[username] || Number(expiry) < Date.now()) return null;
+  const expected = await sign(`${username}.${expiry}`, env.AUTH_SECRET);
   return sig === expected ? username : null;
 }
 
@@ -141,6 +142,9 @@ export default {
       if (!username) return json({ error: 'Login required' }, 401);
       if (request.method === 'GET') return json(await readState(env));
       if (request.method === 'PUT') {
+        // Only Admin may change saved data. Receptionist/Waiter logins are read-only,
+        // so a public staff demo login cannot approve payments or delete records.
+        if (username !== 'admin') return json({ error: 'Admin access required' }, 403);
         const state = await request.json().catch(() => null);
         if (!state || typeof state !== 'object') return json({ error: 'Invalid state' }, 400);
         await writeState(env, state);
