@@ -75,6 +75,24 @@ button{cursor:pointer;border:0;background:none}
 .btn .i{transition:transform .25s var(--ease)}.btn:hover .i.go{transform:translateX(3px)}
 .spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite}
 
+/* ================= FOOD / HOTEL PHOTOS + ORDER ================= */
+.food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
+.food-card{background:var(--soft);border:1px solid var(--line);border-radius:16px;overflow:hidden;animation:fadeUp .6s var(--ease) both;transition:transform .25s var(--ease),box-shadow .25s}
+.food-card:hover{transform:translateY(-5px);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.food-card img{width:100%;height:105px;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.food-card:hover img{transform:scale(1.12)}
+.food-body{padding:12px}
+.food-body b{display:block;font-size:15px;line-height:1.35}
+.food-body small{color:var(--dim)}
+.food-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+.order-btn{background:var(--grad);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:800;transition:transform .15s,filter .15s}
+.order-btn:hover{filter:brightness(1.15);transform:scale(1.05)}
+.pub-card .hero-img{width:calc(100% + 52px);margin:-26px -26px 16px;height:190px;object-fit:cover;display:block;transition:transform .6s var(--ease)}
+.room-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.room-row img{width:74px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.room-row .grow{flex:1;min-width:0}
+@keyframes floatBadge{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.price-badge{animation:floatBadge 3s ease-in-out infinite}
 /* ================= PUBLIC BOOKING / PAYMENT ================= */
 .pub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
 .pub-card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:26px;backdrop-filter:blur(14px);animation:fadeUp .7s var(--ease) both;transition:transform .25s var(--ease),border-color .25s}
@@ -633,6 +651,30 @@ th.act{text-align:right}
   </form>
 </div></div>
 
+<!-- ============ FOOD ORDER ============ -->
+<div id="foodModal" class="modal" hidden><div class="modal-box book-box">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px">
+    <h3 id="foodTitle">Order Food</h3>
+    <button class="row-btn" onclick="document.getElementById('foodModal').hidden=true" aria-label="Close">✕</button>
+  </div>
+  <img id="foodImg" alt="" style="width:100%;height:210px;object-fit:cover;border-radius:16px;margin-bottom:14px">
+  <form id="foodForm">
+    <label class="field">Your Name<div class="input"><input id="fdName" required placeholder="Full name"></div></label>
+    <label class="field">Phone Number<div class="input"><input id="fdPhone" required placeholder="01XXXXXXXXX"></div></label>
+    <div class="date-grid">
+      <label class="field">Quantity<div class="input"><input id="fdQty" type="number" value="1" min="1" max="20" onchange="calcFood()"></div></label>
+      <label class="field">Order Type<div class="input"><select id="fdType"><option>Takeaway</option><option>Delivery</option><option>Dine-in</option><option>Room Service</option></select></div></label>
+    </div>
+    <div id="fdSummary" class="book-summary"></div>
+    <h3 style="margin:14px 0 4px">💳 Payment — Select Method</h3>
+    <div class="pay-grid" id="foodPayGrid"></div>
+    <div id="foodPayInstruction" class="book-summary"></div>
+    <label class="field">Transaction ID (TrxID) — Cash hole khali rakho<div class="input"><input id="fdTrx" placeholder="e.g. 9HX7K2LMNP"></div></label>
+    <button class="btn lg block" type="submit">🛒 Confirm Order</button>
+    <p style="text-align:center;color:var(--dim);margin-top:10px;font-size:13px">Order → Pending Verification → Admin Approve → Confirmed</p>
+  </form>
+</div></div>
+
 <!-- ============ LOGIN ============ -->
 <div id="loginView" style="display:none">
   <aside class="auth-side">
@@ -821,7 +863,7 @@ const MODULES = {
   bookings:{icon:'calendar',label:'Bookings',fields:[['guest','Guest Name','text'],['room','Room Number','text'],['checkIn','Check-in','date'],['checkOut','Check-out','date'],['guests','Guests','number'],['status','Status','select',['Pending Verification','Confirmed','Checked-in','Checked-out','Cancelled','Rejected']]]},
   tables:{icon:'utensils',label:'Tables',fields:[['number','Table Number','text'],['seats','Seats','number'],['location','Location','text'],['status','Status','select',['Available','Occupied','Reserved']]]},
   menu:{icon:'book',label:'Menu',fields:[['restaurant','Restaurant','text'],['name','Item Name','text'],['category','Category','select',['Starter','Main Course','Dessert','Beverage']],['price','Price (৳)','number'],['status','Status','select',['Available','Sold Out']]]},
-  orders:{icon:'clipboard',label:'Orders',fields:[['table','Table','text'],['items','Items','text'],['total','Total (৳)','number'],['status','Status','select',['Pending','Preparing','Served','Paid']]]},
+  orders:{icon:'clipboard',label:'Orders',fields:[['table','Table','text'],['items','Items','text'],['total','Total (৳)','number'],['status','Status','select',['Pending','Preparing','Served','Paid','Cancelled']]]},
   customers:{icon:'users',label:'Customers',fields:[['name','Name','text'],['phone','Phone','text'],['email','Email','email'],['visits','Total Visits','number']]},
   staff:{icon:'briefcase',label:'Staff',fields:[['name','Name','text'],['role','Role','select',['Manager','Receptionist','Chef','Waiter','Housekeeping']],['shift','Shift','select',['Morning','Evening','Night']],['salary','Salary (৳)','number']]},
   bills:{icon:'card',label:'Billing',fields:[['customer','Customer','text'],['details','Details','text'],['amount','Amount (৳)','number'],['status','Status','select',['Pending','Paid']]]},
@@ -875,22 +917,114 @@ const PAY_METHODS=[
  {name:'Bank Transfer',logo:'🏦',color:'#2563eb',number:'DineResort OS Ltd. A/C 1234567890',type:'Bank'},
  {name:'Card',logo:'💳',color:'#0f172a',number:'Visa / Mastercard',type:'Card'}];
 let selectedResort=null, selectedPay=PAY_METHODS[0];
-function ensureCollections(){['restaurants','resorts','payments'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=seed()[k]})}
+const EXTRA_MENU=[{"restaurant": "DineResort Main Restaurant", "name": "Chicken Biryani", "category": "Main Course", "price": 380, "img": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Beef Kala Bhuna", "category": "Main Course", "price": 520, "img": "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Mutton Rezala", "category": "Main Course", "price": 620, "img": "https://images.unsplash.com/photo-1545247181-516773cae754?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Grilled Fish", "category": "Main Course", "price": 650, "img": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Chicken Tikka Kebab", "category": "Starter", "price": 340, "img": "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Beef Burger", "category": "Fast Food", "price": 320, "img": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Margherita Pizza", "category": "Fast Food", "price": 450, "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Creamy Pasta", "category": "Main Course", "price": 420, "img": "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Fresh Garden Salad", "category": "Starter", "price": 220, "img": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Fresh Orange Juice", "category": "Beverage", "price": 180, "img": "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Borhani", "category": "Beverage", "price": 60, "img": "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "DineResort Main Restaurant", "name": "Chocolate Brownie", "category": "Dessert", "price": 220, "img": "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Grilled Pomfret", "category": "Main Course", "price": 850, "img": "https://images.unsplash.com/photo-1535140728325-a4d3707eee61?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Prawn BBQ Platter", "category": "Starter", "price": 720, "img": "https://images.unsplash.com/photo-1625944230945-1b7dd3b949ab?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Crab Masala", "category": "Main Course", "price": 680, "img": "https://images.unsplash.com/photo-1559742811-822873691df8?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Lobster Thermidor", "category": "Main Course", "price": 1450, "img": "https://images.unsplash.com/photo-1533777857889-4be7c70b33f7?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Fish & Chips", "category": "Fast Food", "price": 480, "img": "https://images.unsplash.com/photo-1579208030886-b937da0925dc?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Seafood Paella", "category": "Main Course", "price": 920, "img": "https://images.unsplash.com/photo-1534080564583-6be75777b70a?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Grilled Salmon", "category": "Main Course", "price": 980, "img": "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Sushi Platter", "category": "Starter", "price": 760, "img": "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Calamari Rings", "category": "Starter", "price": 390, "img": "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Coconut Prawn Curry", "category": "Main Course", "price": 640, "img": "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Virgin Mojito", "category": "Beverage", "price": 240, "img": "https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Sea View Grill House", "name": "Mango Sticky Rice", "category": "Dessert", "price": 260, "img": "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Butter Chicken", "category": "Main Course", "price": 460, "img": "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Hakka Noodles", "category": "Main Course", "price": 320, "img": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Thai Soup", "category": "Starter", "price": 280, "img": "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Chicken Fried Rice", "category": "Main Course", "price": 340, "img": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Beef Steak", "category": "Main Course", "price": 890, "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Club Sandwich", "category": "Fast Food", "price": 300, "img": "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Pancakes with Honey", "category": "Dessert", "price": 280, "img": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Tandoori Platter", "category": "Starter", "price": 580, "img": "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Pad Thai", "category": "Main Course", "price": 440, "img": "https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Ramen Bowl", "category": "Main Course", "price": 520, "img": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Cappuccino", "category": "Beverage", "price": 200, "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80", "status": "Available"}, {"restaurant": "Spice Route Kitchen", "name": "Cheesecake Slice", "category": "Dessert", "price": 320, "img": "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80", "status": "Available"}];
+const EXTRA_RESORTS=[{"name": "DineResort Sea Palace", "location": "Cox's Bazar Beach", "roomType": "Deluxe King Sea View", "pricePerNight": 6500, "rating": 4.9, "emoji": "\ud83c\udfd6\ufe0f", "description": "Luxury beach resort with pool, restaurant and sea-view rooms.", "img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80", "status": "Open"}, {"name": "DineResort Hill Retreat", "location": "Sajek Valley", "roomType": "Mountain View Cottage", "pricePerNight": 5500, "rating": 4.8, "emoji": "\u26f0\ufe0f", "description": "Mountain-view cottages, cloud-touching mornings.", "img": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80", "status": "Open"}, {"name": "DineResort Lake View", "location": "Rangamati", "roomType": "Family Lake Suite", "pricePerNight": 4800, "rating": 4.7, "emoji": "\ud83c\udfde\ufe0f", "description": "Lake-side family resort with boat rides and garden restaurant.", "img": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=800&q=80", "status": "Open"}, {"name": "DineResort Royal Palace", "location": "Dhaka, Gulshan", "roomType": "Presidential Suite", "pricePerNight": 15000, "rating": 5.0, "emoji": "\ud83d\udc51", "description": "Five-star city luxury with spa, gym and rooftop dining.", "img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "status": "Open"}, {"name": "DineResort Tea Garden Resort", "location": "Sreemangal", "roomType": "Garden Villa", "pricePerNight": 5200, "rating": 4.8, "emoji": "\ud83c\udf43", "description": "Tea-garden villas, cycling trails and organic breakfast.", "img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80", "status": "Open"}, {"name": "DineResort Island Paradise", "location": "Saint Martin Island", "roomType": "Beachfront Bungalow", "pricePerNight": 7200, "rating": 4.9, "emoji": "\ud83c\udfdd\ufe0f", "description": "Coral island bungalows right on the sand.", "img": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=800&q=80", "status": "Open"}];
+const ROOM_IMGS=["https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80", "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80", "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80", "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80", "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80", "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80"];
+function ensureCollections(){
+  ['restaurants','resorts','payments'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=seed()[k]});
+  EXTRA_MENU.forEach(m=>{
+    const ex=db.menu.find(x=>x.name===m.name);
+    if(ex){ex.img=m.img;ex.restaurant=m.restaurant;if(ex.status==='Sold Out')ex.status='Available';}
+    else db.menu.push({id:uid(),...m});
+  });
+  EXTRA_RESORTS.forEach(r=>{
+    const ex=db.resorts.find(x=>x.name===r.name);
+    if(ex)ex.img=r.img; else db.resorts.push({id:uid(),...r});
+  });
+  db.resorts.forEach((r,ri)=>{
+    ['Standard Room','Deluxe Room','Family Suite'].forEach((t,ti)=>{
+      const number=(ri+1)+'0'+(ti+1);
+      if(!db.rooms.some(x=>x.resort===r.name&&x.type===t))
+        db.rooms.push({id:uid(),number,type:t,resort:r.name,
+          price:Math.round(r.pricePerNight*(0.7+ti*0.45)),capacity:2+ti,
+          img:ROOM_IMGS[(ri+ti)%ROOM_IMGS.length],status:'Available'});
+    });
+  });
+  db.rooms.forEach((r,i)=>{if(!r.img)r.img=ROOM_IMGS[i%ROOM_IMGS.length]});
+}
 function renderPublic(){
   ensureCollections();
   const rg=document.getElementById('restaurantGrid'); if(!rg)return;
   rg.innerHTML=db.restaurants.map(r=>{
     const items=db.menu.filter(m=>m.restaurant===r.name);
     return `<article class="pub-card reveal in"><div class="pub-emoji">${r.emoji||'🍽️'}</div><h3>${esc(r.name)}</h3>
-    <p>${esc(r.cuisine)} · 📍 ${esc(r.location)}<br><span class="stars">★★★★★</span> ${r.rating} · ${pill(r.status||'Open')}</p>
-    ${items.length?items.map(m=>`<div class="food-row"><span>${esc(m.name)}<br><small>${esc(m.category)} · ${esc(m.status)}</small></span><span class="food-price">${taka(m.price)}</span></div>`).join(''):'<p>Menu coming soon</p>'}
+    <p>${esc(r.cuisine)} · 📍 ${esc(r.location)}<br><span class="stars">★★★★★</span> ${r.rating} · ${pill(r.status||'Open')} · <b>${items.length} items</b></p>
+    <div class="food-grid">${items.map((m,i)=>`
+      <div class="food-card" style="animation-delay:${(i%8)*0.06}s">
+        <img src="${esc(m.img||'')}" alt="${esc(m.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80'">
+        <div class="food-body"><b>${esc(m.name)}</b><small>${esc(m.category)} · ${esc(m.status)}</small>
+        <div class="food-foot"><span class="food-price price-badge">${taka(m.price)}</span>
+        <button class="order-btn" onclick="openFoodOrder('${m.id}')">🛒 Order</button></div></div>
+      </div>`).join('')}</div>
     </article>`}).join('');
-  document.getElementById('resortGrid').innerHTML=db.resorts.map(r=>
-   `<article class="pub-card reveal in"><div class="pub-emoji">${r.emoji||'🏖️'}</div><h3>${esc(r.name)}</h3>
+  document.getElementById('resortGrid').innerHTML=db.resorts.map(r=>{
+    const rooms=db.rooms.filter(x=>x.resort===r.name);
+    return `<article class="pub-card reveal in">
+    <img class="hero-img" src="${esc(r.img||'')}" alt="${esc(r.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80'">
+    <h3>${r.emoji||'🏖️'} ${esc(r.name)}</h3>
     <p>📍 ${esc(r.location)} · <span class="stars">★★★★★</span> ${r.rating}<br>${esc(r.description||'')}</p>
-    <p><b>${esc(r.roomType)}</b><br><span class="food-price" style="font-size:24px">${taka(r.pricePerNight)}</span> / night</p>
-    <button class="btn block" onclick="openBooking('${r.id}')">📅 Book Now — Select Days</button></article>`).join('');
+    <p><b>${esc(r.roomType)}</b> · <span class="food-price price-badge" style="font-size:22px">${taka(r.pricePerNight)}</span> / night</p>
+    ${rooms.map(rm=>`<div class="room-row"><img src="${esc(rm.img||'')}" alt="${esc(rm.type)}" loading="lazy">
+      <div class="grow"><b>${esc(rm.type)}</b> · Room ${esc(rm.number)}<br><small style="color:var(--dim)">${rm.capacity} guests · ${esc(rm.status)}</small></div>
+      <b class="food-price">${taka(rm.price)}</b>
+      <button class="order-btn" onclick="openBooking('${r.id}')">Book</button></div>`).join('')}
+    <button class="btn block" style="margin-top:14px" onclick="openBooking('${r.id}')">📅 Book Now — Select Days</button></article>`}).join('');
 }
+let selectedFood=null, selectedFoodPay=PAY_METHODS[0];
+function openFoodOrder(id){
+  ensureCollections();
+  selectedFood=db.menu.find(m=>m.id===id); if(!selectedFood)return;
+  document.getElementById('foodTitle').textContent='🍽️ '+selectedFood.name;
+  document.getElementById('foodImg').src=selectedFood.img||'';
+  document.getElementById('foodPayGrid').innerHTML=[...PAY_METHODS,{name:'Cash',logo:'💵',color:'#16a34a',number:'Pay at counter / delivery',type:'Cash'}].map((p,i)=>
+   `<button type="button" class="pay-method ${p.name===selectedFoodPay.name?'on':''}" onclick="selectFoodPay(${i})">
+     <span class="pay-logo" style="background:${p.color}">${p.logo}</span><br>${p.name}</button>`).join('');
+  calcFood();
+  document.getElementById('foodModal').hidden=false;
+}
+function selectFoodPay(i){selectedFoodPay=[...PAY_METHODS,{name:'Cash',logo:'💵',color:'#16a34a',number:'Pay at counter / delivery',type:'Cash'}][i];openFoodOrder(selectedFood.id)}
+function calcFood(){
+  const qty=Number(document.getElementById('fdQty').value||1);
+  const total=qty*selectedFood.price;
+  document.getElementById('fdSummary').innerHTML=
+   `🍽️ <b>${esc(selectedFood.name)}</b> (${esc(selectedFood.restaurant)})<br>${qty} × ${taka(selectedFood.price)} = <b style="font-size:19px">${taka(total)}</b>`;
+  document.getElementById('foodPayInstruction').innerHTML=selectedFoodPay.name==='Cash'
+   ?'💵 Cash payment — counter / delivery-te pay koro.'
+   :`Pay <b>${taka(total)}</b> to <b>${selectedFoodPay.name}</b> (${selectedFoodPay.type}): <b>${selectedFoodPay.number}</b><br>Payment shesh hole Transaction ID (TrxID) dao.`;
+}
+document.getElementById('foodForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const qty=Number(document.getElementById('fdQty').value||1);
+  const total=qty*selectedFood.price;
+  const guest=document.getElementById('fdName').value.trim();
+  const phone=document.getElementById('fdPhone').value.trim();
+  const trx=document.getElementById('fdTrx').value.trim();
+  if(!guest||!phone)return toast('Name and phone required','warn');
+  if(selectedFoodPay.name!=='Cash'&&!trx)return toast('Transaction ID required','warn');
+  ensureCollections();
+  if(trx&&db.payments.some(p=>p.method===selectedFoodPay.name&&p.transactionId===trx))
+    return toast('This Transaction ID is already submitted','warn');
+  const order={id:uid(),table:document.getElementById('fdType').value,
+    items:qty+' × '+selectedFood.name+' ('+selectedFood.restaurant+')',
+    customer:guest,phone,total,status:'Pending'};
+  const payment={id:uid(),customer:guest,phone,method:selectedFoodPay.name,amount:total,
+    transactionId:trx||'CASH-'+Date.now().toString(36).toUpperCase(),sender:phone,
+    booking:'Food Order: '+order.items,bookingId:order.id,status:'Pending Verification'};
+  if(LIVE){
+    try{
+      const r=await fetch('/api/public-order',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({order,payment,customer:{name:guest,phone}})});
+      if(!r.ok)throw new Error('save failed');
+    }catch{ return toast('Server-e save hoyni, abar try koro','warn'); }
+  }
+  db.orders.push(order); db.payments.push(payment);
+  if(!db.customers.some(c=>c.phone===phone))db.customers.push({id:uid(),name:guest,phone,email:'',visits:1});
+  if(!LIVE)save();
+  document.getElementById('foodModal').hidden=true;
+  e.target.reset();
+  toast('Order submitted! Admin approval-er por confirm hobe.');
+  alert('✅ Order submitted successfully!\n\n'+order.items+'\nAmount: '+taka(total)+' via '+selectedFoodPay.name+(trx?'\nTransaction ID: '+trx:'')+'\n\nStatus: Pending Verification\nAdmin approve korlei order confirmed hobe.');
+});
 function openBooking(id){
   ensureCollections();
   selectedResort=db.resorts.find(r=>r.id===id); if(!selectedResort)return;
@@ -1186,12 +1320,16 @@ function approvePayment(id){if(!isAdmin())return toast('Only Admin can approve p
   p.status='Approved';
   const b=db.bookings.find(x=>x.id===p.bookingId);
   if(b)b.status='Confirmed';
+  const o=db.orders.find(x=>x.id===p.bookingId);
+  if(o)o.status='Preparing';
   db.bills.push({id:uid(),customer:p.customer,details:'Resort booking payment ('+p.method+' TrxID: '+p.transactionId+')',amount:p.amount,status:'Paid'});
   save();renderNav();loadModule(current);renderPublic();toast('Payment approved — booking confirmed!')}
 function rejectPayment(id){if(!isAdmin())return toast('Only Admin can reject payments','warn');const p=db.payments.find(x=>x.id===id);if(!p)return;
   p.status='Rejected';
   const b=db.bookings.find(x=>x.id===p.bookingId);
   if(b)b.status='Rejected';
+  const o=db.orders.find(x=>x.id===p.bookingId);
+  if(o)o.status='Cancelled';
   save();renderNav();loadModule(current);toast('Payment rejected','warn')}
 function printInvoice(id){const b=db.bills.find(x=>x.id===id);if(!b)return;
   const w=window.open('','_blank');if(!w)return toast('Popup blocked — allow popups to print','warn');

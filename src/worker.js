@@ -180,6 +180,33 @@ export default {
       return json({ ok: true, status: 'Pending Verification' });
     }
 
+    if (url.pathname === '/api/public-order' && request.method === 'POST') {
+      const body = await request.json().catch(() => null);
+      if (!body || !body.order || !body.payment) return json({ error: 'Invalid order' }, 400);
+      const { order, payment, customer } = body;
+      if (!order.items || !(Number(order.total) > 0) || !payment.method || !payment.transactionId) {
+        return json({ error: 'Items, total, payment method and Transaction ID required' }, 400);
+      }
+      const state = await readState(env);
+      if (state.payments.some(p => p.method === payment.method &&
+          p.transactionId === payment.transactionId)) {
+        return json({ error: 'Transaction ID already submitted' }, 409);
+      }
+      order.id = order.id || uid();
+      order.status = 'Pending';
+      payment.id = payment.id || uid();
+      payment.bookingId = order.id;
+      payment.status = 'Pending Verification';
+      state.orders.push(order);
+      state.payments.push(payment);
+      if (customer && customer.phone &&
+          !state.customers.some(c => c.phone === customer.phone)) {
+        state.customers.push({ id: uid(), name: customer.name, phone: customer.phone, email: '', visits: 1 });
+      }
+      await writeState(env, state);
+      return json({ ok: true, status: 'Pending Verification' });
+    }
+
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 
     // Static website (landing + admin panel)
