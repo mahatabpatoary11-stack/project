@@ -189,19 +189,19 @@ h1{font-size:22px;margin:0 0 6px}p{color:#93a4c7;font-size:14px}
 input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #2b3c6e;background:#070d1f;color:#fff;margin:8px 0;font-size:16px}
 button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#2f7bff,#7b5cff);color:#fff;font-weight:700;font-size:16px;cursor:pointer;margin-top:10px}
 #msg{margin-top:14px;font-size:14px}</style></head><body><div class="card">
-<h1>🔑 Notun Admin Password Set Koro</h1><p>DineResort OS — Mahatab</p>
-<input id="p1" type="password" placeholder="Notun password (kompokkhe 6 character)">
-<input id="p2" type="password" placeholder="Abar dao (confirm)">
-<button onclick="go()">Password Set Koro</button><div id="msg"></div></div>
+<h1>🔑 Set New Admin Password</h1><p>DineResort OS — Mahatab</p>
+<input id="p1" type="password" placeholder="New password (at least 6 characters)">
+<input id="p2" type="password" placeholder="Enter again (confirm)">
+<button onclick="go()">Set Password</button><div id="msg"></div></div>
 <script>
 async function go(){
   const p1=document.getElementById('p1').value,p2=document.getElementById('p2').value,m=document.getElementById('msg');
-  if(p1.length<6){m.textContent='❌ Password kompokkhe 6 character hote hobe';return;}
-  if(p1!==p2){m.textContent='❌ Dui password mile nai';return;}
-  m.textContent='Set hocche...';
+  if(p1.length<6){m.textContent='❌ Password must be at least 6 characters';return;}
+  if(p1!==p2){m.textContent='❌ Passwords do not match';return;}
+  m.textContent='Setting password...';
   const r=await fetch('/api/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:${JSON.stringify(key)},newPassword:p1})});
   const d=await r.json().catch(()=>({}));
-  m.innerHTML=r.ok?'✅ <b>Hoye geche!</b> Ekhon <a style="color:#6ea8ff" href="/">website-e giye</a> Admin button-e click kore notun password diye login koro.':'❌ '+(d.error||'Hoy nai, abar try koro');
+  m.innerHTML=r.ok?'✅ <b>Done!</b> Go to the <a style="color:#6ea8ff" href="/">website</a>, click Admin and log in with your new password.':'❌ '+(d.error||'Failed, please try again');
 }
 </script></body></html>`;
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -223,6 +223,21 @@ async function go(){
       if (saved) saved.passHash = passHash;
       else state.settings.push({ id: 'adminAuth', passHash });
       state.settings = state.settings.filter(s => s.id !== 'adminReset');
+      await writeState(env, state);
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/forgot-password' && request.method === 'POST') {
+      const { newPassword } = await request.json().catch(() => ({}));
+      if (!newPassword || String(newPassword).length < 6) {
+        return json({ error: 'New password must be at least 6 characters' }, 400);
+      }
+      const state = await readState(env);
+      state.settings = state.settings || [];
+      const passHash = await sha256(String(newPassword));
+      const saved = state.settings.find(s => s.id === 'adminAuth');
+      if (saved) saved.passHash = passHash;
+      else state.settings.push({ id: 'adminAuth', passHash });
       await writeState(env, state);
       return json({ ok: true });
     }

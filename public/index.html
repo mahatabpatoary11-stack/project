@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#05070f">
 <!-- DineResort OS · By Mahatab · Ali Ishraq Patoary, Department of Computer
      Ekta file-ei shob: Landing + Admin Panel + POS + Kitchen Display + Database
-     Double-click kore browser-e kholo. Login: admin (password owner-er kache) -->
+     Double-click to open in browser. Login: admin (password held by owner) -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@5/400-italic.css">
@@ -590,9 +590,9 @@ th.act{text-align:right}
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px" id="mealTabs">
       <button class="btn sm" onclick="filterMeals('All',this)">🍽️ All Food</button>
-      <button class="btn sm ghost" onclick="filterMeals('Breakfast',this)">🌅 Breakfast · সকালের নাস্তা</button>
-      <button class="btn sm ghost" onclick="filterMeals('Lunch',this)">☀️ Lunch · দুপুরের খাবার</button>
-      <button class="btn sm ghost" onclick="filterMeals('Dinner',this)">🌙 Dinner · রাতের খাবার</button>
+      <button class="btn sm ghost" onclick="filterMeals('Breakfast',this)">🌅 Breakfast</button>
+      <button class="btn sm ghost" onclick="filterMeals('Lunch',this)">☀️ Lunch</button>
+      <button class="btn sm ghost" onclick="filterMeals('Dinner',this)">🌙 Dinner</button>
     </div>
     <div class="pub-grid" id="restaurantGrid"></div>
   </div></section>
@@ -706,6 +706,7 @@ th.act{text-align:right}
       <label class="field">Username<div class="input"><span class="i" data-i="user" data-s="18"></span><input id="loginUser" required placeholder="admin" autocomplete="username"></div></label>
       <label class="field">Password<div class="input"><span class="i" data-i="lock" data-s="18"></span><input id="loginPass" type="password" required placeholder="••••••••" autocomplete="current-password"><button type="button" class="eye" id="eyeBtn" aria-label="Show password"><span class="i" data-i="eye" data-s="18"></span></button></div></label>
       <p id="loginError" class="err" hidden><span class="i" data-i="alert" data-s="18"></span>Invalid username or password</p>
+      <p style="text-align:right;margin:0"><a href="#" onclick="forgotPassword();return false" style="color:#6ea8ff;font-size:14px;font-weight:600">Forgot password?</a></p>
       <button class="btn lg block" type="submit" id="loginBtn">Sign in <span class="i go" data-i="arrow" data-s="18"></span></button>
       <div class="demo-box"><small>Quick demo access</small>
         <div class="demo-chips">
@@ -1019,8 +1020,8 @@ function calcFood(){
   document.getElementById('fdSummary').innerHTML=
    `🍽️ <b>${esc(selectedFood.name)}</b> (${esc(selectedFood.restaurant)})<br>${qty} × ${taka(selectedFood.price)} = <b style="font-size:19px">${taka(total)}</b>`;
   document.getElementById('foodPayInstruction').innerHTML=selectedFoodPay.name==='Cash'
-   ?'💵 Cash payment — counter / delivery-te pay koro.'
-   :`Pay <b>${taka(total)}</b> to <b>${selectedFoodPay.name}</b> (${selectedFoodPay.type}): <b>${selectedFoodPay.number}</b><br>Payment shesh hole Transaction ID (TrxID) dao.`;
+   ?'💵 Cash payment — pay at the counter or on delivery.'
+   :`Pay <b>${taka(total)}</b> to <b>${selectedFoodPay.name}</b> (${selectedFoodPay.type}): <b>${selectedFoodPay.number}</b><br>After payment, enter your Transaction ID (TrxID).`;
 }
 document.getElementById('foodForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -1045,15 +1046,15 @@ document.getElementById('foodForm').addEventListener('submit',async e=>{
       const r=await fetch('/api/public-order',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({order,payment,customer:{name:guest,phone}})});
       if(!r.ok)throw new Error('save failed');
-    }catch{ return toast('Server-e save hoyni, abar try koro','warn'); }
+    }catch{ return toast('Could not save to server, please try again','warn'); }
   }
   db.orders.push(order); db.payments.push(payment);
   if(!db.customers.some(c=>c.phone===phone))db.customers.push({id:uid(),name:guest,phone,email:'',visits:1});
   if(!LIVE)save();
   document.getElementById('foodModal').hidden=true;
   e.target.reset();
-  toast('Order submitted! Admin approval-er por confirm hobe.');
-  alert('✅ Order submitted successfully!\n\n'+order.items+'\nAmount: '+taka(total)+' via '+selectedFoodPay.name+(trx?'\nTransaction ID: '+trx:'')+'\n\nStatus: Pending Verification\nAdmin approve korlei order confirmed hobe.');
+  toast('Order submitted! It will be confirmed after admin approval.');
+  alert('✅ Order submitted successfully!\n\n'+order.items+'\nAmount: '+taka(total)+' via '+selectedFoodPay.name+(trx?'\nTransaction ID: '+trx:'')+'\n\nStatus: Pending Verification\nYour order will be confirmed once the admin approves it.');
 });
 function openBooking(id){
   ensureCollections();
@@ -1080,7 +1081,7 @@ function calcBooking(){
    ?`🛏️ ${esc(selectedResort.roomType)}<br>📅 <b>${nights} night(s)</b> × ${taka(selectedResort.pricePerNight)} = <b style="font-size:19px">${taka(total)}</b>`
    :'⚠️ Check-out date must be after check-in date';
   document.getElementById('payInstruction').innerHTML=
-   `Pay <b>${taka(total)}</b> to <b>${selectedPay.name}</b> (${selectedPay.type}): <b>${selectedPay.number}</b><br>Payment shesh hole niche Transaction ID (TrxID) diye submit koro.`;
+   `Pay <b>${taka(total)}</b> to <b>${selectedPay.name}</b> (${selectedPay.type}): <b>${selectedPay.number}</b><br>After payment, enter your Transaction ID (TrxID) below and submit.`;
 }
 renderPublic();
 document.getElementById('bookForm').addEventListener('submit',async e=>{
@@ -1105,15 +1106,15 @@ document.getElementById('bookForm').addEventListener('submit',async e=>{
       const r=await fetch('/api/public-booking',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({booking,payment,customer:{name:guest,phone}})});
       if(!r.ok)throw new Error('save failed');
-    }catch{ return toast('Server-e save hoyni, abar try koro','warn'); }
+    }catch{ return toast('Could not save to server, please try again','warn'); }
   }
   db.bookings.push(booking); db.payments.push(payment);
   if(!db.customers.some(c=>c.phone===phone))db.customers.push({id:uid(),name:guest,phone,email:'',visits:1});
   if(!LIVE)save();
   document.getElementById('bookModal').hidden=true;
   e.target.reset();
-  toast('Booking submitted! Admin approval-er por confirm hobe.');
-  alert('✅ Payment submitted successfully!\n\nBooking: '+selectedResort.name+'\nDays: '+nights+' night(s)\nAmount: '+taka(total)+' via '+selectedPay.name+'\nTransaction ID: '+trx+'\n\nStatus: Pending Verification\nAdmin approve korlei booking confirmed hobe.');
+  toast('Booking submitted! It will be confirmed after admin approval.');
+  alert('✅ Payment submitted successfully!\n\nBooking: '+selectedResort.name+'\nDays: '+nights+' night(s)\nAmount: '+taka(total)+' via '+selectedPay.name+'\nTransaction ID: '+trx+'\n\nStatus: Pending Verification\nYour booking will be confirmed once the admin approves it.');
 });
 
 /* ================= LANDING ================= */
@@ -1215,20 +1216,33 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();
     scrollTo(0,0);loadModule(afterLogin);toast('Welcome, '+u.name,'info');
   }finally{btn.disabled=false;btn.innerHTML=label}
 };
+async function forgotPassword(){
+  const nw=prompt('Set a new admin password (at least 6 characters):');
+  if(!nw)return;
+  if(nw.length<6){toast('Password must be at least 6 characters','error');return;}
+  const cf=prompt('Enter the new password again (confirm):');
+  if(cf!==nw){toast('Confirm password does not match','error');return;}
+  try{
+    const r=await fetch('/api/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({newPassword:nw})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'Password reset failed');
+    toast('✅ New admin password set! Log in with username admin and your new password.','success');
+  }catch(e){toast(e.message,'error');}
+}
 async function changePassword(){
   if(currentRole!=='Admin'){toast('Only Admin can change the password','error');return;}
-  const cur=prompt('Current admin password dao:');
+  const cur=prompt('Enter current admin password:');
   if(!cur)return;
-  const nw=prompt('Notun password dao (kompokkhe 6 character):');
+  const nw=prompt('Enter new password (at least 6 characters):');
   if(!nw)return;
-  if(nw.length<6){toast('Password kompokkhe 6 character hote hobe','error');return;}
-  const cf=prompt('Notun password ta abar dao (confirm):');
-  if(cf!==nw){toast('Confirm password mile nai','error');return;}
+  if(nw.length<6){toast('Password must be at least 6 characters','error');return;}
+  const cf=prompt('Enter the new password again (confirm):');
+  if(cf!==nw){toast('Confirm password does not match','error');return;}
   try{
     const r=await fetch('/api/change-password',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},body:JSON.stringify({currentPassword:cur,newPassword:nw})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||'Password change hoy nai');
-    toast('✅ Admin password change hoye geche! Ekhon theke notun password diye login korba.','success');
+    toast('✅ Admin password changed! Log in with your new password from now on.','success');
   }catch(e){toast(e.message,'error');}
 }
 function logout(){currentRole='';authToken='';sessionStorage.removeItem('dineresort_token');toggleNav(false);showLanding();toast('Logged out','info')}
@@ -1316,7 +1330,7 @@ function pill(v){const c=['Available','Paid','Served','Confirmed','Checked-in'].
   ['Pending','Preparing','Reserved','Maintenance','Pending Verification'].includes(v)?'amber':
   ['Occupied','Sold Out','Cancelled','Rejected','Closed'].includes(v)?'red':'';
   return `<span class="pill ${c}">${esc(v)}</span>`}
-function emptyState(icon,msg){return `<div class="empty"><span class="i">${I(icon,26)}</span><b>${msg}</b><span style="font-size:14px">+ Add New diye add koro.</span></div>`}
+function emptyState(icon,msg){return `<div class="empty"><span class="i">${I(icon,26)}</span><b>${msg}</b><span style="font-size:14px">Click + Add New to add one.</span></div>`}
 function renderTable(col){
   const fields=MODULES[col].fields,q=$('#search').value.trim().toLowerCase();
   const rows=db[col].filter(r=>!q||Object.values(r).join(' ').toLowerCase().includes(q));
@@ -1435,11 +1449,11 @@ function renderCart(){const el=$('#cartRows');if(!el)return;
   el.innerHTML=Object.entries(cart).map(([id,q])=>{const m=db.menu.find(x=>x.id===id);
     return `<div class="cart-row"><span class="nm">${esc(m.name)}<small>${taka(m.price)} each</small></span>
     <span class="qty"><button onclick="changeQty('${id}',-1)" aria-label="Less">−</button>${q}<button onclick="changeQty('${id}',1)" aria-label="More">+</button></span>
-    <b>${taka(m.price*q)}</b></div>`}).join('')||`<div class="cart-empty"><span class="i">${I('cart',28)}</span>Menu theke item tap kore add koro</div>`;
+    <b>${taka(m.price*q)}</b></div>`}).join('')||`<div class="cart-empty"><span class="i">${I('cart',28)}</span>Tap menu items to add them</div>`;
   const sub=cartSub(),tot=cartSum(),count=Object.values(cart).reduce((a,b)=>a+b,0);
   $('#cartSub').textContent=taka(sub);$('#cartDisc').textContent='−'+taka(sub-tot);$('#cartTotal').textContent=taka(tot);
   $('#cartCount').textContent=count+(count===1?' item':' items')}
-function checkout(){if(!Object.keys(cart).length)return toast('Age item add koro','warn');
+function checkout(){if(!Object.keys(cart).length)return toast('Add an item first','warn');
   const table=$('#posTable').value,total=cartSum();
   const items=Object.entries(cart).map(([id,q])=>q+' × '+db.menu.find(m=>m.id===id).name).join(', ');
   db.orders.push({id:uid(),table,items,total,status:'Pending'});
@@ -1475,7 +1489,7 @@ function backup(){const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
   a.download='dineresort-os-database-backup.json';a.click();toast('Database backup downloaded')}
 function resetData(){if(!confirm('Demo data reset korba? Shob change muche jabe.'))return;
-  db=seed();cart={};save();loadModule('database');toast('Demo data reset hoye geche','info')}
+  db=seed();cart={};save();loadModule('database');toast('Demo data has been reset','info')}
 
 hydrateIcons();
 </script></body></html>
