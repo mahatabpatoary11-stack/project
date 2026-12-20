@@ -18,7 +18,7 @@ const USERS = {
 };
 // Passwords are stored only as SHA-256 hashes. Staff accounts are read-only (see /api/state).
 
-const COLLECTIONS = ['rooms','bookings','tables','menu','orders','customers','staff','bills','inventory','expenses','restaurants','resorts','payments'];
+const COLLECTIONS = ['rooms','bookings','tables','menu','orders','customers','staff','bills','inventory','expenses','restaurants','resorts','payments','settings'];
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const seed = () => ({
@@ -103,7 +103,7 @@ async function readState(env) {
   const defaults = seed();
   let upgraded = false;
   for (const col of COLLECTIONS) {
-    if (!state[col].length && defaults[col] && defaults[col].length && col !== 'payments') {
+    if (!state[col].length && defaults[col] && defaults[col].length && col !== 'payments' && col !== 'settings') {
       state[col] = defaults[col]; upgraded = true;
     }
   }
@@ -131,7 +131,13 @@ export default {
     if (url.pathname === '/api/login' && request.method === 'POST') {
       const { username, password } = await request.json().catch(() => ({}));
       const user = USERS[username];
-      if (!user || user.passHash !== await sha256(String(password || ''))) {
+      let expectedHash = user && user.passHash;
+      if (username === 'admin') {
+        const st = await readState(env).catch(() => null);
+        const saved = st && (st.settings || []).find(s => s.id === 'adminAuth');
+        if (saved && saved.passHash) expectedHash = saved.passHash;
+      }
+      if (!user || expectedHash !== await sha256(String(password || ''))) {
         return json({ error: 'Invalid username or password' }, 401);
       }
       return json({ token: await makeToken(username, env), name: user.name, role: user.role });
@@ -150,6 +156,27 @@ export default {
         await writeState(env, state);
         return json({ ok: true });
       }
+    }
+
+    if (url.pathname === '/api/change-password' && request.method === 'POST') {
+      const username = await verifyToken(request, env);
+      if (username !== 'admin') return json({ error: 'Admin login required' }, 403);
+      const { currentPassword, newPassword } = await request.json().catch(() => ({}));
+      if (!newPassword || String(newPassword).length < 6) {
+        return json({ error: 'New password must be at least 6 characters' }, 400);
+      }
+      const state = await readState(env);
+      state.settings = state.settings || [];
+      const saved = state.settings.find(s => s.id === 'adminAuth');
+      const expectedHash = saved && saved.passHash ? saved.passHash : USERS.admin.passHash;
+      if (expectedHash !== await sha256(String(currentPassword || ''))) {
+        return json({ error: 'Current password is wrong' }, 401);
+      }
+      const passHash = await sha256(String(newPassword));
+      if (saved) saved.passHash = passHash;
+      else state.settings.push({ id: 'adminAuth', passHash });
+      await writeState(env, state);
+      return json({ ok: true });
     }
 
     if (url.pathname === '/api/public-booking' && request.method === 'POST') {

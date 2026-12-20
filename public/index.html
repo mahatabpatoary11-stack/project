@@ -730,6 +730,7 @@ th.act{text-align:right}
       <div><b id="userName">Ali Ishraq Patoary</b><small id="userRole">Admin</small></div>
       <button class="icon-btn" onclick="logout()" title="Logout" aria-label="Logout"><span class="i" data-i="logout" data-s="18"></span></button>
     </div>
+    <button class="btn ghost" style="width:100%" onclick="changePassword()">🔑 Change Admin Password</button>
     <p class="side-credit">Project by Ali Ishraq Patoary · Mahatab</p>
   </aside>
   <main class="main">
@@ -1214,6 +1215,22 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();
     scrollTo(0,0);loadModule(afterLogin);toast('Welcome, '+u.name,'info');
   }finally{btn.disabled=false;btn.innerHTML=label}
 };
+async function changePassword(){
+  if(currentRole!=='Admin'){toast('Only Admin can change the password','error');return;}
+  const cur=prompt('Current admin password dao:');
+  if(!cur)return;
+  const nw=prompt('Notun password dao (kompokkhe 6 character):');
+  if(!nw)return;
+  if(nw.length<6){toast('Password kompokkhe 6 character hote hobe','error');return;}
+  const cf=prompt('Notun password ta abar dao (confirm):');
+  if(cf!==nw){toast('Confirm password mile nai','error');return;}
+  try{
+    const r=await fetch('/api/change-password',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},body:JSON.stringify({currentPassword:cur,newPassword:nw})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'Password change hoy nai');
+    toast('✅ Admin password change hoye geche! Ekhon theke notun password diye login korba.','success');
+  }catch(e){toast(e.message,'error');}
+}
 function logout(){currentRole='';authToken='';sessionStorage.removeItem('dineresort_token');toggleNav(false);showLanding();toast('Logged out','info')}
 
 /* ================= ADMIN ================= */
