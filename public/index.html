@@ -119,6 +119,25 @@ button{cursor:pointer;border:0;background:none}
 .book-box .field{margin-bottom:12px;display:block}
 .date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:640px){.date-grid{grid-template-columns:1fr}}
+
+/* ===== NEON LUXURY FOOD / RESORT BOOKING CARDS ===== */
+.pub-card{background:linear-gradient(180deg,rgba(21,15,51,.82),rgba(7,5,28,.88));border:1px solid rgba(168,85,247,.35);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 24px rgba(168,85,247,.14)}
+.pub-card:hover{transform:translateY(-6px);border-color:rgba(236,72,153,.65);box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 34px rgba(236,72,153,.28)}
+.pub-card .hero-img{height:230px;border-bottom:2px solid rgba(236,72,153,.55)}
+.pub-card:hover .hero-img{transform:scale(1.04)}
+.pub-card h3{font-size:23px;background:linear-gradient(90deg,#fff,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.food-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px}
+.food-card{background:linear-gradient(180deg,rgba(21,15,51,.9),rgba(7,5,28,.95));border:1px solid rgba(168,85,247,.32);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+.food-card:hover{transform:translateY(-7px) scale(1.02);border-color:rgba(236,72,153,.7);box-shadow:0 22px 48px rgba(0,0,0,.6),0 0 28px rgba(236,72,153,.35)}
+.food-card img{height:150px;border-bottom:2px solid rgba(236,72,153,.45)}
+.food-body b{font-size:16px;color:#fff}
+.food-price{color:#f472b6!important;text-shadow:0 0 10px rgba(236,72,153,.65);font-size:17px}
+.order-btn{border-radius:99px;padding:9px 16px;background:linear-gradient(90deg,#a855f7,#ec4899);box-shadow:0 0 16px rgba(236,72,153,.55)}
+.order-btn:hover{filter:brightness(1.18);transform:scale(1.07);box-shadow:0 0 24px rgba(236,72,153,.85)}
+.room-row{background:rgba(168,85,247,.07);border:1px solid rgba(168,85,247,.22);border-radius:14px;padding:10px;margin-top:10px}
+.room-row img{width:88px;height:62px;border-radius:12px;border:1px solid rgba(236,72,153,.4)}
+#mealTabs .btn{border-radius:99px}
+.book-box{background:linear-gradient(180deg,#150f33,#07051c)!important;border:1px solid rgba(236,72,153,.45)!important;box-shadow:0 0 40px rgba(168,85,247,.35)}
 /* ================= LANDING ================= */
 #landingView{position:relative;isolation:isolate}
 .bg-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
