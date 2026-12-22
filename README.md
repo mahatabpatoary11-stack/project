@@ -5,7 +5,7 @@
 Live website with landing page, admin panel and Cloudflare D1 database.
 
 ## 🌐 Live Website
-**Live URL: https://dineresort-os.mahatabpatoary11.workers.dev**
+**Live URL: https://dineresort-os.dineresort.workers.dev**
 
 Deployed on Cloudflare Workers. Anyone can open the live URL,
 view the landing page, and log in to the admin panel with the demo account.
